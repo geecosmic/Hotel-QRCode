@@ -1,0 +1,59 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Reception — Rooms{% endblock %}
+{% block content %}
+
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+  {% for entry in room_data %}
+    {% if entry.stay %}
+      <a href="{% url 'stay_folio' entry.stay.id %}"
+         class="block bg-blue-50 border-2 border-blue-400 rounded-2xl p-4 hover:shadow-lg transition">
+        <div class="text-xs uppercase text-blue-600 font-semibold">Room</div>
+        <div class="text-3xl font-bold">{{ entry.room.room_number }}</div>
+        <div class="mt-2 text-sm text-slate-700 truncate">{{ entry.stay.guest_name }}</div>
+        <div class="mt-1 text-sm font-semibold text-blue-700">
+          {{ entry.room.hotel.currency_symbol }}{{ entry.stay.total_billed }}
+        </div>
+      </a>
+    {% else %}
+      <button type="button"
+              onclick="openCheckin('{{ entry.room.id }}', '{{ entry.room.room_number }}')"
+              class="text-left bg-green-50 border-2 border-green-400 rounded-2xl p-4 hover:shadow-lg transition">
+        <div class="text-xs uppercase text-green-700 font-semibold">Room</div>
+        <div class="text-3xl font-bold">{{ entry.room.room_number }}</div>
+        <div class="mt-2 text-sm text-green-800">Vacant — tap to check in</div>
+      </button>
+    {% endif %}
+  {% empty %}
+    <p class="text-slate-500">No rooms yet. Add some in admin.</p>
+  {% endfor %}
+</div>
+
+<!-- Check-in modal -->
+<div id="checkin-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+  <form method="post" id="checkin-form" class="bg-white rounded-2xl p-6 w-96 shadow-xl">
+    {% csrf_token %}
+    <h2 class="text-lg font-bold mb-3">Check in Room <span id="modal-room-number"></span></h2>
+    <label class="block text-sm text-slate-600">Guest name</label>
+    <input name="guest_name" required autofocus class="w-full border rounded px-3 py-2 mb-3">
+    <label class="block text-sm text-slate-600">Phone (optional)</label>
+    <input name="guest_phone" class="w-full border rounded px-3 py-2 mb-4">
+    <div class="flex gap-2">
+      <button type="button" onclick="closeCheckin()" class="flex-1 border rounded py-2">Cancel</button>
+      <button type="submit" class="flex-1 bg-slate-900 text-white rounded py-2 font-semibold">Check In</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function openCheckin(roomId, roomNumber) {
+    const form = document.getElementById("checkin-form");
+    form.action = `/reception/rooms/${roomId}/checkin/`;
+    document.getElementById("modal-room-number").textContent = roomNumber;
+    document.getElementById("checkin-modal").classList.remove("hidden");
+  }
+  function closeCheckin() {
+    document.getElementById("checkin-modal").classList.add("hidden");
+  }
+</script>
+
+{% endblock %}

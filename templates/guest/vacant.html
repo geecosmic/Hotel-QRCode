@@ -1,0 +1,15 @@
+{% extends "guest/base_guest.html" %}
+{% block content %}
+<div class="p-6 text-center">
+  <div class="mt-16 mb-6 text-5xl">🛎️</div>
+  <h1 class="text-xl font-bold mb-2">{{ hotel.name }}</h1>
+  <p class="text-slate-500 mb-6">
+    This room isn't checked in yet. Please visit the reception desk to
+    activate room service for Room {{ room.room_number }}.
+  </p>
+  <div class="rounded-xl bg-white p-4 text-sm text-slate-600">
+    Once reception checks you in, scan this code again and your menu
+    will be ready.
+  </div>
+</div>
+{% endblock %}

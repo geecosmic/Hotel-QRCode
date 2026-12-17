@@ -1,0 +1,52 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Hotel Settings{% endblock %}
+{% block content %}
+
+<h1 class="text-2xl font-bold mb-6">⚙️ Hotel Settings</h1>
+
+<form method="post" action="{% url 'staff_settings_save' %}"
+      class="bg-white rounded-2xl p-6 shadow-sm max-w-xl">
+
+  {% csrf_token %}
+
+  <label class="block text-sm text-slate-600 mb-1">Hotel name</label>
+  <input name="name" required value="{{ hotel.name }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Wi-Fi network name</label>
+  <input name="wifi_ssid" value="{{ hotel.wifi_ssid }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Wi-Fi password</label>
+  <input name="wifi_password" value="{{ hotel.wifi_password }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <div class="grid grid-cols-2 gap-4 mb-4">
+    <div>
+      <label class="block text-sm text-slate-600 mb-1">Currency symbol</label>
+      <input name="currency_symbol" value="{{ hotel.currency_symbol }}"
+             class="w-full border rounded px-3 py-2">
+    </div>
+    <div>
+      <label class="block text-sm text-slate-600 mb-1">Brand color</label>
+      <input name="primary_color" value="{{ hotel.primary_color }}"
+             class="w-full border rounded px-3 py-2 font-mono">
+    </div>
+  </div>
+
+  <label class="block text-sm text-slate-600 mb-1">Hotel slug (read-only)</label>
+  <input value="{{ hotel.slug }}" readonly
+         class="w-full border rounded px-3 py-2 mb-1 bg-slate-100 font-mono">
+  <p class="text-xs text-slate-500 mb-4">
+    ⚠️ Changing this breaks existing printed QR codes. Leave it unless you reprint all QR cards.
+  </p>
+
+  <button class="btn-brand w-full py-2 rounded font-semibold">Save settings</button>
+</form>
+
+<div class="mt-8 max-w-xl text-xs text-slate-500">
+  Current guest URL pattern:
+  <code class="bg-slate-200 px-1 rounded">/h/{{ hotel.slug }}/r/&lt;room-token&gt;/</code>
+</div>
+
+{% endblock %}

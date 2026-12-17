@@ -1,0 +1,142 @@
+{% extends "guest/base_guest.html" %}
+{% block content %}
+
+<!-- Top bar with Food/Drinks tabs -->
+<div class="flex items-center justify-between px-4 pt-4">
+  <a href="{% url 'guest_hub' hotel.slug room.qr_token %}" class="text-slate-500">← Back</a>
+  <div class="flex items-center gap-2">
+    <a href="{% url 'guest_food' hotel.slug room.qr_token %}"
+       class="text-xs px-3 py-1 rounded-full {% if section == 'food' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
+      🍽️ Food
+    </a>
+    <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}"
+       class="text-xs px-3 py-1 rounded-full {% if section == 'drinks' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
+      🍺 Drinks
+    </a>
+  </div>
+</div>
+
+<h1 class="px-4 mt-2 text-2xl font-bold">
+  {% if section == 'drinks' %}Drinks{% else %}Food{% endif %}
+</h1>
+
+<!-- Flash messages -->
+{% if messages %}
+  <div class="px-4 mt-2">
+    {% for m in messages %}
+      <div class="rounded-lg p-3 text-sm mb-2
+                  {% if m.tags == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
+        {{ m }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div x-data="cart()" x-cloak class="pb-28">
+
+  <!-- Menu grouped by category -->
+  {% for category, items in grouped_menu.items %}
+    <div class="px-4 mt-6">
+      <h2 class="text-xs uppercase tracking-wide text-slate-400 font-semibold mb-2">{{ category }}</h2>
+
+      {% for item in items %}
+        <div class="flex items-center justify-between bg-white rounded-xl p-3 mb-2 shadow-sm">
+          <div>
+            <p class="font-medium">{{ item.name }}</p>
+            {% if item.description %}
+              <p class="text-xs text-slate-500">{{ item.description }}</p>
+            {% endif %}
+            <p class="text-sm text-slate-600 mt-1">{{ hotel.currency_symbol }}{{ item.price }}</p>
+          </div>
+          <button type="button"
+                  @click="add('{{ item.id }}', '{{ item.name|escapejs }}', {{ item.price }})"
+                  class="btn-brand px-4 py-2 rounded-lg text-sm font-semibold">
+            + Add
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p class="px-4 mt-6 text-slate-500">Nothing in this section right now.</p>
+  {% endfor %}
+
+  <!-- Cart: collapsed bar + expandable panel -->
+  <div x-show="cart.length > 0"
+       class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50">
+
+    <!-- Collapsed bar -->
+    <button type="button" @click="open = !open"
+            class="w-full flex items-center justify-between px-4 py-3 bg-slate-900 text-white rounded-t-2xl shadow-2xl">
+      <span class="font-semibold">🛒 <span x-text="count()"></span> item(s)</span>
+      <span class="font-bold">{{ hotel.currency_symbol }}<span x-text="total()"></span></span>
+      <span class="text-xs" x-text="open ? 'Close ▼' : 'View cart ▲'"></span>
+    </button>
+
+    <!-- Expanded panel -->
+    <div x-show="open" x-transition
+         class="bg-white border-t p-4 rounded-t-2xl max-h-[70vh] overflow-y-auto">
+
+      <template x-for="item in cart" :key="item.id">
+        <div class="flex items-center justify-between py-2 border-b last:border-b-0">
+          <div class="text-sm">
+            <span x-text="item.name"></span>
+            <span class="text-slate-400" x-text="'× ' + item.qty"></span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" @click="dec(item.id)"
+                    class="w-7 h-7 rounded-full bg-slate-100 font-bold">−</button>
+            <button type="button" @click="inc(item.id)"
+                    class="w-7 h-7 rounded-full bg-slate-100 font-bold">+</button>
+            <button type="button" @click="remove(item.id)"
+                    class="ml-2 text-xs text-red-500">Delete</button>
+          </div>
+        </div>
+      </template>
+
+      <form method="post" action="{% url 'guest_menu' hotel.slug room.qr_token %}" class="mt-3">
+        {% csrf_token %}
+        <input type="hidden" name="items_json" :value="JSON.stringify(cart)">
+        <textarea name="special_instructions" rows="2"
+                  placeholder="Special instructions (optional)"
+                  class="w-full border rounded-lg p-2 text-sm mb-2"></textarea>
+        <button type="submit"
+                class="btn-brand w-full py-3 rounded-xl font-bold text-lg">
+          Place Order — {{ hotel.currency_symbol }}<span x-text="total()"></span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- Alpine.js + sessionStorage-backed cart -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script>
+  function cart() {
+    const saved = JSON.parse(sessionStorage.getItem("guestCart") || "[]");
+    return {
+      cart: saved,
+      open: false,
+      add(id, name, price) {
+        const found = this.cart.find(i => i.id === id);
+        if (found) found.qty++;
+        else this.cart.push({ id: id, name: name, price: Number(price), qty: 1 });
+        this.persist();
+      },
+      inc(id) { const f = this.cart.find(i => i.id === id); if (f) { f.qty++; this.persist(); } },
+      dec(id) {
+        const f = this.cart.find(i => i.id === id);
+        if (!f) return;
+        if (f.qty > 1) f.qty--;
+        else this.cart = this.cart.filter(i => i.id !== id);
+        this.persist();
+      },
+      remove(id) { this.cart = this.cart.filter(i => i.id !== id); this.persist(); },
+      persist() { sessionStorage.setItem("guestCart", JSON.stringify(this.cart)); },
+      count() { return this.cart.reduce((s, i) => s + i.qty, 0); },
+      total() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString(); },
+    }
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "guest/base_guest.html" %}
+{% block content %}
+
+<div class="p-6 text-center">
+  <div class="mt-16 mb-6 text-5xl">📷</div>
+  <h1 class="text-xl font-bold mb-2">{{ hotel.name }}</h1>
+  <p class="text-slate-500 mb-6">
+    Please scan the QR code on your table to open Room {{ room.room_number }} again.
+  </p>
+  <div class="rounded-xl bg-white p-4 text-sm text-slate-600">
+    For security, this link only works on the device that scanned the QR code
+    during your current stay.
+  </div>
+</div>
+
+{% endblock %}

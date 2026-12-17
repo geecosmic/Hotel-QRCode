@@ -1,0 +1,19 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ hotel.name }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --brand-color: {{ hotel.primary_color|default:"#0F172A" }}; }
+    .btn-brand { background: var(--brand-color); color: white; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-md mx-auto min-h-screen pb-24">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

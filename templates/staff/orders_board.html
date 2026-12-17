@@ -1,0 +1,32 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Kitchen / Bar — Live Orders{% endblock %}
+{% block content %}
+
+<div id="orders-board"
+     hx-get="{% url 'staff_orders_poll' %}"
+     hx-trigger="every 5s"
+     hx-swap="innerHTML">
+  {% include "staff/partials/orders_columns.html" %}
+</div>
+
+<audio id="chime" src="/static/audio/chime.mp3" preload="auto"></audio>
+<script>
+  let lastSeenId = "{{ latest_request_id }}";
+  document.body.addEventListener("htmx:afterSwap", () => {
+    const board = document.getElementById("orders-board");
+    if (!board) return;
+    const inner = board.firstElementChild;
+    if (!inner) return;
+    const nowId = inner.getAttribute("data-latest-id") || "";
+    if (nowId && nowId !== lastSeenId) {
+      lastSeenId = nowId;
+      const audio = document.getElementById("chime");
+      if (audio) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
+    }
+  });
+</script>
+
+{% endblock %}

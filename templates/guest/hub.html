@@ -1,0 +1,52 @@
+{% extends "guest/base_guest.html" %}
+{% block content %}
+
+<!-- Top bar -->
+<div class="flex items-center justify-between px-4 pt-4">
+  <span class="font-bold text-lg">{{ hotel.name }}</span>
+  <span class="text-xs px-3 py-1 rounded-full bg-slate-200">
+    Room {{ room.room_number }}
+  </span>
+</div>
+
+<div class="px-4 mt-4">
+  <p class="text-slate-500 text-sm">Welcome back,</p>
+  <h1 class="text-2xl font-bold">{{ stay.guest_name }}</h1>
+</div>
+
+<!-- Wi-Fi card -->
+<div class="mx-4 mt-6 rounded-2xl bg-white p-4 shadow-sm">
+  <p class="text-xs uppercase text-slate-400 mb-1">Wi-Fi</p>
+  <p class="font-medium">{{ hotel.wifi_ssid|default:"Ask reception" }}</p>
+  {% if hotel.wifi_password %}
+    <p class="text-sm text-slate-500">Password: {{ hotel.wifi_password }}</p>
+  {% endif %}
+</div>
+
+<!-- Running bill (clickable -> opens My Bill) -->
+<a href="{% url 'guest_bill' hotel.slug room.qr_token %}"
+   class="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm flex items-center justify-between hover:shadow-md transition">
+  <div>
+    <p class="text-xs uppercase text-slate-400 mb-1">Current room bill</p>
+    <p class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ stay.total_billed }}</p>
+  </div>
+  <span class="text-slate-400 text-sm">View bill →</span>
+</a>
+
+<!-- Category buttons: Food / Drinks -->
+<div class="mx-4 mt-6 grid grid-cols-2 gap-3">
+  <a href="{% url 'guest_food' hotel.slug room.qr_token %}"
+     class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
+    🍽️ Food
+  </a>
+  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}"
+     class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
+    🍺 Drinks
+  </a>
+</div>
+
+<script>
+  sessionStorage.removeItem("guestCart");
+</script>
+
+{% endblock %}

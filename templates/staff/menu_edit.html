@@ -1,0 +1,39 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Edit {{ item.name }}{% endblock %}
+{% block content %}
+
+<a href="{% url 'staff_menu_list' %}?category={{ selected_category }}"
+   class="text-slate-500 text-sm">← Back to menu</a>
+
+<h1 class="text-2xl font-bold mt-4 mb-6">Edit item</h1>
+
+<form method="post" class="bg-white rounded-2xl p-6 shadow-sm max-w-xl">
+  {% csrf_token %}
+  <input type="hidden" name="category_filter" value="{{ selected_category }}">
+
+  <label class="block text-sm text-slate-600 mb-1">Name</label>
+  <input name="name" required value="{{ item.name }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Category</label>
+  <input name="category" required value="{{ item.category }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Section</label>
+  <select name="section" class="w-full border rounded px-3 py-2 mb-4">
+    <option value="food" {% if item.section == "food" %}selected{% endif %}>Food</option>
+    <option value="drinks" {% if item.section == "drinks" %}selected{% endif %}>Drinks</option>
+  </select>
+
+  <label class="block text-sm text-slate-600 mb-1">Price</label>
+  <input name="price" required type="number" step="0.01" value="{{ item.price }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Description</label>
+  <textarea name="description" rows="2"
+            class="w-full border rounded px-3 py-2 mb-4">{{ item.description }}</textarea>
+
+  <button class="btn-brand w-full py-2 rounded font-semibold">Save changes</button>
+</form>
+
+{% endblock %}

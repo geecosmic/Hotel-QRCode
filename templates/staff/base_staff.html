@@ -1,0 +1,93 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <style>
+  @media print {
+    .no-print { display: none !important; }
+    nav { display: none !important; }
+    body { background: white !important; }
+    main { padding: 0 !important; max-width: none !important; }
+    .qr-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: none !important;
+    }
+  }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <!-- Top nav -->
+  <nav class="bg-slate-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+
+      <!-- Left: brand + nav links -->
+      <div class="flex items-center gap-1 flex-wrap">
+        <span class="font-bold mr-4">🏨 Staff</span>
+
+        <a href="{% url 'reception_grid' %}"
+           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'rooms' %}bg-slate-700 font-semibold{% endif %}">
+          🛏️ Rooms
+        </a>
+
+        <a href="{% url 'staff_orders_board' %}"
+           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'orders' %}bg-slate-700 font-semibold{% endif %}">
+          🍳 Orders
+        </a>
+
+        <a href="{% url 'staff_menu_list' %}"
+           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'menu' %}bg-slate-700 font-semibold{% endif %}">
+          🍽️ Menu
+        </a>
+
+        <a href="{% url 'staff_settings' %}"
+           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'settings' %}bg-slate-700 font-semibold{% endif %}">
+          ⚙️ Settings
+        </a>
+
+        <a href="{% url 'reception_qr_codes' %}"
+           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'qr' %}bg-slate-700 font-semibold{% endif %}">
+          🖨️ QR Codes
+        </a>
+      </div>
+
+      <!-- Right: user -->
+      <div class="flex items-center gap-3 text-sm">
+        <span class="text-slate-300">
+          {{ request.user.get_full_name|default:request.user.username }}
+        </span>
+        <a href="{% url 'logout' %}" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600">
+          Log out
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="max-w-7xl mx-auto p-6">
+    {% if messages %}
+      {% for m in messages %}
+        <div class="rounded-lg p-3 mb-3 text-sm
+                    {% if m.tags == 'error' %}bg-red-100 text-red-700
+                    {% else %}bg-green-100 text-green-700{% endif %}">
+          {{ m }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

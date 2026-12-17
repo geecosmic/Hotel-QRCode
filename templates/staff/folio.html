@@ -1,0 +1,52 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Folio — Room {{ room.room_number }}{% endblock %}
+{% block content %}
+
+<a href="{% url 'reception_grid' %}" class="text-slate-500 text-sm">← Back to rooms</a>
+
+<div class="mt-4 mb-6">
+  <div class="text-sm uppercase text-slate-500">Room {{ room.room_number }}</div>
+  <h1 class="text-2xl font-bold">{{ stay.guest_name }}</h1>
+  <div class="text-sm text-slate-500">Checked in {{ stay.checked_in_at|date:"Y-m-d H:i" }}</div>
+</div>
+
+<div class="bg-white rounded-2xl p-6 shadow-sm max-w-3xl">
+  <h2 class="font-bold mb-4">Itemised folio</h2>
+
+  {% if requests %}
+    {% for req in requests %}
+      <div class="border-b last:border-b-0 py-3">
+        <div class="flex justify-between text-xs text-slate-500">
+          <span>{{ req.created_at|date:"Y-m-d H:i" }}</span>
+          <span class="uppercase">{{ req.status }}</span>
+        </div>
+        {% for item in req.items %}
+          <div class="flex justify-between text-sm mt-1">
+            <span>{{ item.name }} × {{ item.qty }}</span>
+            <span>{{ hotel.currency_symbol }}{{ item.price }}</span>
+          </div>
+        {% endfor %}
+        {% if req.special_instructions %}
+          <div class="text-xs text-slate-500 mt-1 italic">“{{ req.special_instructions }}”</div>
+        {% endif %}
+        <div class="text-right font-semibold mt-2">{{ hotel.currency_symbol }}{{ req.total_amount }}</div>
+      </div>
+    {% endfor %}
+
+    <div class="border-t mt-4 pt-4 flex justify-between text-lg font-bold">
+      <span>Total</span>
+      <span>{{ hotel.currency_symbol }}{{ stay.total_billed }}</span>
+    </div>
+  {% else %}
+    <p class="text-slate-500">No orders yet.</p>
+  {% endif %}
+</div>
+
+<form method="post" action="{% url 'stay_checkout' stay.id %}" class="mt-6 max-w-3xl">
+  {% csrf_token %}
+  <button class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold">
+    Mark Settled &amp; Check Out
+  </button>
+</form>
+
+{% endblock %}

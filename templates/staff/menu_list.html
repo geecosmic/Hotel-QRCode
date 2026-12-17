@@ -1,0 +1,101 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Menu Management{% endblock %}
+{% block content %}
+
+<div class="flex justify-between items-center mb-6 gap-4 flex-wrap">
+  <h1 class="text-2xl font-bold">🍽️ Menu</h1>
+
+  <!-- Category filter -->
+  <form method="get" class="flex items-center gap-2">
+    <label for="category" class="text-sm text-slate-600">Category:</label>
+    <select id="category" name="category"
+            onchange="this.form.submit()"
+            class="border rounded px-3 py-2 text-sm bg-white">
+      <option value="">All categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>
+          {{ cat }}
+        </option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn-brand px-3 py-2 rounded text-sm">Filter</button></noscript>
+  </form>
+</div>
+
+<!-- Add new item form -->
+<div class="bg-white rounded-2xl p-5 shadow-sm mb-8">
+  <h2 class="font-bold mb-3">Add a new item</h2>
+  <form method="post" action="{% url 'staff_menu_add' %}" class="grid sm:grid-cols-2 gap-3">
+    {% csrf_token %}
+    <input type="hidden" name="category_filter" value="{{ selected_category }}">
+
+    <input name="name" required placeholder="Name (e.g. Star Lager)"
+           class="border rounded px-3 py-2">
+    <input name="category" required placeholder="Category (Food, Beer, Wine…)"
+           list="categories" class="border rounded px-3 py-2">
+    <datalist id="categories">
+      <option value="Food">
+      <option value="Beer">
+      <option value="Wine">
+      <option value="Soft Drink">
+      <option value="Spirits">
+      <option value="Cocktails">
+      <option value="Extras">
+    </datalist>
+
+    <select name="section" class="border rounded px-3 py-2">
+      <option value="food">Food</option>
+      <option value="drinks">Drinks</option>
+    </select>
+
+    <input name="price" required type="number" step="0.01" placeholder="Price (e.g. 1500)"
+           class="border rounded px-3 py-2">
+    <input name="description" placeholder="Description (optional)"
+           class="border rounded px-3 py-2 sm:col-span-2">
+    <button class="btn-brand sm:col-span-2 py-2 rounded font-semibold">
+      Add item
+    </button>
+  </form>
+</div>
+
+<!-- Menu items grouped by category -->
+{% for category, items in grouped.items %}
+  <div class="mb-8">
+    <h2 class="text-xs uppercase tracking-wide text-slate-500 font-semibold mb-3">{{ category }}</h2>
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+      {% for item in items %}
+        <div class="flex items-center justify-between px-4 py-3 border-b last:border-b-0
+                    {% if not item.is_available %}opacity-50{% endif %}">
+          <div class="min-w-0">
+            <div class="font-medium">{{ item.name }}</div>
+            {% if item.description %}
+              <div class="text-xs text-slate-500 truncate">{{ item.description }}</div>
+            {% endif %}
+            <div class="text-sm text-slate-600 mt-1">
+              {{ hotel.currency_symbol }}{{ item.price }}
+              · <span class="text-xs uppercase text-slate-500">{{ item.section }}</span>
+              {% if not item.is_available %}
+                · <span class="text-amber-600 font-semibold">Hidden</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="{% url 'staff_menu_edit' item.id %}?category={{ selected_category }}"
+               class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">Edit</a>
+            <form method="post" action="{% url 'staff_menu_toggle' item.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="category_filter" value="{{ selected_category }}">
+              <button class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">
+                {% if item.is_available %}Hide{% else %}Show{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% empty %}
+  <p class="text-slate-500">No items in this category.</p>
+{% endfor %}
+
+{% endblock %}
