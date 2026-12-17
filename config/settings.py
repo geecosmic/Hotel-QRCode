@@ -22,10 +22,14 @@ SECRET_KEY = env(
 DEBUG = True
 
 
-ALLOWED_HOSTS = env.list(
-    "ALLOWED_HOSTS",
-    default=["localhost", "127.0.0.1", "192.168.18.2",]
-)
+ALLOWED_HOSTS = [""]
+
+
+
+# ALLOWED_HOSTS = env.list(
+#     "ALLOWED_HOSTS",
+#     default=["localhost", "127.0.0.1", "192.168.18.2",]
+# )
 
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
