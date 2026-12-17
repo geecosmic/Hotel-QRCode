@@ -43,6 +43,10 @@
      class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
     🍺 Drinks
   </a>
+  <a href="{% url 'guest_requests' hotel.slug room.qr_token %}?scan=1"
+     class="btn-brand block text-center py-4 rounded-2xl text-base font-semibold">
+    🛎️ Requests
+  </a>
 </div>
 
 <script>

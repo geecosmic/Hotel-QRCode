@@ -423,7 +423,7 @@ def staff_menu_add(request):
         name = request.POST.get("name", "").strip()
         category = request.POST.get("category", "").strip()
         section = request.POST.get("section", "food").strip()
-        if section not in ("food", "drinks"):
+        if section not in ("food", "drinks", "services"):
             section = "food"
         price = request.POST.get("price", "").strip()
         description = request.POST.get("description", "").strip()
@@ -470,7 +470,7 @@ def staff_menu_edit(request, item_id):
         name = request.POST.get("name", "").strip()
         category = request.POST.get("category", "").strip()
         section = request.POST.get("section", "food").strip()
-        if section not in ("food", "drinks"):
+        if section not in ("food", "drinks", "services"):
             section = "food"
         price = request.POST.get("price", "").strip()
         description = request.POST.get("description", "").strip()

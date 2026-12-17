@@ -12,6 +12,7 @@ urlpatterns = [
     path("h/<slug:hotel_slug>/r/<str:qr_token>/menu/", views.guest_menu_view, name="guest_menu"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/food/", views.guest_menu_view, {"section": "food"}, name="guest_food"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/drinks/", views.guest_menu_view, {"section": "drinks"}, name="guest_drinks"),
+    path("h/<slug:hotel_slug>/r/<str:qr_token>/requests/", views.guest_menu_view, {"section": "services"}, name="guest_requests"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/", views.guest_bill_view, name="guest_bill"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/tracker/", views.guest_tracker_partial, name="guest_tracker_partial"),
 

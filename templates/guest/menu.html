@@ -1,22 +1,25 @@
 {% extends "guest/base_guest.html" %}
 {% block content %}
 
-<div class="flex items-center justify-between px-4 pt-4">
-  <a href="{% url 'guest_hub' hotel.slug room.qr_token %}?scan=1" class="text-slate-500">← Back</a>
-  <div class="flex items-center gap-2">
-    <a href="{% url 'guest_food' hotel.slug room.qr_token %}?scan=1"
-       class="text-xs px-3 py-1 rounded-full {% if section == 'food' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
-      🍽️ Food
-    </a>
-    <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}?scan=1"
-       class="text-xs px-3 py-1 rounded-full {% if section == 'drinks' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
-      🍺 Drinks
-    </a>
-  </div>
+<div class="flex items-center gap-2">
+  <a href="{% url 'guest_food' hotel.slug room.qr_token %}?scan=1"
+     class="text-xs px-3 py-1 rounded-full {% if section == 'food' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
+    🍽️ Food
+  </a>
+  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}?scan=1"
+     class="text-xs px-3 py-1 rounded-full {% if section == 'drinks' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
+    🍺 Drinks
+  </a>
+  <a href="{% url 'guest_requests' hotel.slug room.qr_token %}?scan=1"
+     class="text-xs px-3 py-1 rounded-full {% if section == 'services' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
+    🛎️ Requests
+  </a>
 </div>
 
 <h1 class="px-4 mt-2 text-2xl font-bold">
-  {% if section == 'drinks' %}Drinks{% else %}Food{% endif %}
+  {% if section == 'drinks' %}Drinks
+  {% elif section == 'services' %}Room Requests
+  {% else %}Food{% endif %}
 </h1>
 
 {% if messages %}
@@ -92,9 +95,13 @@
                   placeholder="Special instructions (optional)"
                   class="w-full border rounded-lg p-2 text-sm mb-2"></textarea>
         <button type="submit"
-                class="btn-brand w-full py-3 rounded-xl font-bold text-lg">
-          Place Order — {{ hotel.currency_symbol }}<span x-text="total()"></span>
-        </button>
+        class="btn-brand w-full py-3 rounded-xl font-bold text-lg">
+  {% if section == 'services' %}
+    Send Request
+  {% else %}
+    Place Order — {{ hotel.currency_symbol }}<span x-text="total()"></span>
+  {% endif %}
+</button>
       </form>
     </div>
   </div>

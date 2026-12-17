@@ -69,6 +69,7 @@ class MenuItem(models.Model):
     SECTION_CHOICES = [
     ("food", "Food"),
     ("drinks", "Drinks"),
+    ("services", "Room Requests"),
 ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="menu_items")

@@ -23,6 +23,7 @@
   <select name="section" class="w-full border rounded px-3 py-2 mb-4">
     <option value="food" {% if item.section == "food" %}selected{% endif %}>Food</option>
     <option value="drinks" {% if item.section == "drinks" %}selected{% endif %}>Drinks</option>
+    <option value="services" {% if item.section == "services" %}selected{% endif %}>Room Requests</option>
   </select>
 
   <label class="block text-sm text-slate-600 mb-1">Price</label>
