@@ -710,6 +710,100 @@ def reception_qr_codes_view(request):
     })
 
 
+# ---------- STAFF ROOM MANAGEMENT ----------
+
+@login_required
+def staff_rooms_list(request):
+    rooms = Room.objects.select_related("hotel").order_by("room_number")
+    hotel = Hotel.objects.first()
+    return render(request, "staff/rooms_manage_list.html", {
+        "rooms": rooms,
+        "hotel": hotel,
+        "active_tab": "rooms",
+    })
+
+
+@login_required
+@require_POST
+def staff_rooms_add(request):
+    hotel = Hotel.objects.first()
+    if hotel is None:
+        messages.error(request, "No hotel configured. Add one in admin first.")
+        return redirect("staff_rooms_list")
+
+    room_number = request.POST.get("room_number", "").strip()
+    floor = request.POST.get("floor", "").strip()
+
+    if not room_number:
+        messages.error(request, "Room number is required.")
+        return redirect("staff_rooms_list")
+
+    if Room.objects.filter(hotel=hotel, room_number=room_number).exists():
+        messages.error(request, f"Room {room_number} already exists.")
+        return redirect("staff_rooms_list")
+
+    # qr_token auto-generates via model default
+    Room.objects.create(hotel=hotel, room_number=room_number, floor=floor, is_active=True)
+    messages.success(request, f"Room {room_number} added. A QR code is ready on the QR Codes page.")
+    return redirect("staff_rooms_list")
+
+
+@login_required
+def staff_rooms_edit(request, room_id):
+    room = get_object_or_404(Room, id=room_id)
+
+    if request.method == "POST":
+        room_number = request.POST.get("room_number", "").strip()
+        floor = request.POST.get("floor", "").strip()
+
+        if not room_number:
+            messages.error(request, "Room number is required.")
+            return redirect("staff_rooms_edit", room_id=room.id)
+
+        if Room.objects.filter(hotel=room.hotel, room_number=room_number).exclude(id=room.id).exists():
+            messages.error(request, f"Room {room_number} already exists.")
+            return redirect("staff_rooms_edit", room_id=room.id)
+
+        room.room_number = room_number
+        room.floor = floor
+        room.save(update_fields=["room_number", "floor"])
+        messages.success(request, "Room updated.")
+        return redirect("staff_rooms_list")
+
+    return render(request, "staff/rooms_manage_edit.html", {
+        "room": room,
+        "active_tab": "rooms",
+    })
+
+
+@login_required
+@require_POST
+def staff_rooms_toggle(request, room_id):
+    room = get_object_or_404(Room, id=room_id)
+    room.is_active = not room.is_active
+    room.save(update_fields=["is_active"])
+    state = "active" if room.is_active else "inactive"
+    messages.success(request, f"Room {room.room_number} is now {state}.")
+    return redirect("staff_rooms_list")
+
+
+@login_required
+@require_POST
+def staff_rooms_delete(request, room_id):
+    room = get_object_or_404(Room, id=room_id)
+
+    if room.stay_sessions.exists():
+        messages.error(
+            request,
+            f"Cannot delete Room {room.room_number} — it has stay history. "
+            f"Deactivate it instead to hide it from guests.",
+        )
+        return redirect("staff_rooms_list")
+
+    number = room.room_number
+    room.delete()
+    messages.success(request, f"Room {number} deleted.")
+    return redirect("staff_rooms_list")
 
 # ---------- RECEPTION ----------
 

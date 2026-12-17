@@ -1,0 +1,80 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Manage Rooms{% endblock %}
+{% block content %}
+
+<div class="flex justify-between items-center mb-6 gap-4 flex-wrap">
+  <div>
+    <a href="{% url 'reception_grid' %}" class="text-slate-500 text-sm">← Back to reception grid</a>
+    <h1 class="text-2xl font-bold mt-1">🛏️ Manage Rooms</h1>
+    <p class="text-sm text-slate-500 mt-1">
+      Add or edit rooms. QR codes are generated automatically — print them from the QR Codes page.
+    </p>
+  </div>
+</div>
+
+<!-- Add new room -->
+<div class="bg-white rounded-2xl p-5 shadow-sm mb-8 max-w-xl">
+  <h2 class="font-bold mb-3">Add a room</h2>
+  <form method="post" action="{% url 'staff_rooms_add' %}" class="grid grid-cols-3 gap-3">
+    {% csrf_token %}
+    <input name="room_number" required placeholder="Room number (e.g. 101)"
+           class="border rounded px-3 py-2 col-span-2">
+    <input name="floor" placeholder="Floor (optional)"
+           class="border rounded px-3 py-2">
+    <button class="btn-brand col-span-3 py-2 rounded font-semibold">
+      Add room
+    </button>
+  </form>
+</div>
+
+<!-- Room list -->
+<h2 class="font-bold mb-3">Existing rooms ({{ rooms|length }})</h2>
+
+{% if rooms %}
+  <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+    {% for room in rooms %}
+      <div class="flex items-center justify-between px-4 py-3 border-b last:border-b-0
+                  {% if not room.is_active %}opacity-60{% endif %}">
+        <div class="min-w-0">
+          <div class="font-medium">
+            Room {{ room.room_number }}
+            {% if not room.is_active %}
+              <span class="text-xs text-amber-600 font-semibold">· Inactive</span>
+            {% endif %}
+          </div>
+          <div class="text-xs text-slate-500">
+            {% if room.floor %}Floor {{ room.floor }} · {% endif %}
+            {% if room.active_stay %}
+              <span class="text-blue-700 font-semibold">Occupied by {{ room.active_stay.guest_name }}</span>
+            {% else %}
+              <span class="text-green-700">Vacant</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="{% url 'staff_rooms_edit' room.id %}"
+             class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">Edit</a>
+          <form method="post" action="{% url 'staff_rooms_toggle' room.id %}">
+            {% csrf_token %}
+            <button class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">
+              {% if room.is_active %}Deactivate{% else %}Activate{% endif %}
+            </button>
+          </form>
+          {% if not room.stay_sessions.exists %}
+            <form method="post" action="{% url 'staff_rooms_delete' room.id %}"
+                  onsubmit="return confirm('Delete Room {{ room.room_number|escapejs }}? This cannot be undone.');">
+              {% csrf_token %}
+              <button class="px-3 py-1.5 border rounded text-sm text-red-600 hover:bg-red-50">
+                Delete
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="text-slate-500">No rooms yet. Add one above.</p>
+{% endif %}
+
+{% endblock %}

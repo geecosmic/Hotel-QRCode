@@ -18,7 +18,8 @@ SECRET_KEY = env(
 )
 
 # DEBUG = env("DEBUG")
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+# DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEBUG = True
 
 
 ALLOWED_HOSTS = env.list(

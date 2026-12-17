@@ -35,6 +35,13 @@ urlpatterns = [
     # Staff settings
     path("reception/settings/", views.staff_settings, name="staff_settings"),
     path("reception/settings/save/", views.staff_settings_save, name="staff_settings_save"),
+    
+    # Staff room management
+    path("reception/rooms/manage/", views.staff_rooms_list, name="staff_rooms_list"),
+    path("reception/rooms/manage/add/", views.staff_rooms_add, name="staff_rooms_add"),
+    path("reception/rooms/manage/<uuid:room_id>/edit/", views.staff_rooms_edit, name="staff_rooms_edit"),
+    path("reception/rooms/manage/<uuid:room_id>/toggle/", views.staff_rooms_toggle, name="staff_rooms_toggle"),
+    path("reception/rooms/manage/<uuid:room_id>/delete/", views.staff_rooms_delete, name="staff_rooms_delete"),
 
     # Staff QR codes (stub, replaced in Part 14)
     path("reception/qr-codes/", views.reception_qr_codes_view, name="reception_qr_codes"),

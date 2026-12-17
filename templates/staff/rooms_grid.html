@@ -2,6 +2,14 @@
 {% block title %}Reception — Rooms{% endblock %}
 {% block content %}
 
+<div class="flex justify-between items-center mb-4">
+  <h1 class="text-xl font-bold">Reception — Rooms</h1>
+  <a href="{% url 'staff_rooms_list' %}"
+     class="px-4 py-2 rounded border text-sm hover:bg-white">
+    ⚙️ Manage rooms
+  </a>
+</div>
+
 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
   {% for entry in room_data %}
     {% if entry.stay %}

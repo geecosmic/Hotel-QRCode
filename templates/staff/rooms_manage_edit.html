@@ -1,0 +1,26 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Edit Room {{ room.room_number }}{% endblock %}
+{% block content %}
+
+<a href="{% url 'staff_rooms_list' %}" class="text-slate-500 text-sm">← Back to rooms</a>
+
+<h1 class="text-2xl font-bold mt-4 mb-6">Edit Room</h1>
+
+<form method="post" class="bg-white rounded-2xl p-6 shadow-sm max-w-md">
+  {% csrf_token %}
+  <label class="block text-sm text-slate-600 mb-1">Room number</label>
+  <input name="room_number" required value="{{ room.room_number }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <label class="block text-sm text-slate-600 mb-1">Floor (optional)</label>
+  <input name="floor" value="{{ room.floor }}"
+         class="w-full border rounded px-3 py-2 mb-4">
+
+  <p class="text-xs text-slate-500 mb-4">
+    The room's QR code does not change when you edit these. Its URL stays the same.
+  </p>
+
+  <button class="btn-brand w-full py-2 rounded font-semibold">Save changes</button>
+</form>
+
+{% endblock %}

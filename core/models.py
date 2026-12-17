@@ -24,6 +24,7 @@ class Room(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="rooms")
     room_number = models.CharField(max_length=20)
+    floor = models.CharField(max_length=20, blank=True)
     qr_token = models.CharField(max_length=32, unique=True, default=generate_room_token)
     is_active = models.BooleanField(default=True)
 
