@@ -23,8 +23,8 @@
   {% endif %}
 </div>
 
-<!-- Running bill (clickable -> opens My Bill) -->
-<a href="{% url 'guest_bill' hotel.slug room.qr_token %}"
+<!-- Running bill -->
+<a href="{% url 'guest_bill' hotel.slug room.qr_token %}?scan=1"
    class="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm flex items-center justify-between hover:shadow-md transition">
   <div>
     <p class="text-xs uppercase text-slate-400 mb-1">Current room bill</p>
@@ -33,13 +33,13 @@
   <span class="text-slate-400 text-sm">View bill →</span>
 </a>
 
-<!-- Category buttons: Food / Drinks -->
+<!-- Category buttons -->
 <div class="mx-4 mt-6 grid grid-cols-2 gap-3">
-  <a href="{% url 'guest_food' hotel.slug room.qr_token %}"
+  <a href="{% url 'guest_food' hotel.slug room.qr_token %}?scan=1"
      class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
     🍽️ Food
   </a>
-  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}"
+  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}?scan=1"
      class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
     🍺 Drinks
   </a>

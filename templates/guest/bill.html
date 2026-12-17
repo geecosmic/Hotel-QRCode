@@ -2,7 +2,7 @@
 {% block content %}
 
 <div class="flex items-center justify-between px-4 pt-4">
-  <a href="{% url 'guest_hub' hotel.slug room.qr_token %}" class="text-slate-500">← Back</a>
+  <a href="{% url 'guest_hub' hotel.slug room.qr_token %}?scan=1" class="text-slate-500">← Back</a>
   <span class="text-xs px-3 py-1 rounded-full bg-slate-200">Room {{ room.room_number }}</span>
 </div>
 
@@ -10,7 +10,6 @@
 <p class="px-4 mt-1 text-sm text-slate-500">{{ stay.guest_name }} — everything charged to your room</p>
 
 <div class="px-4 mt-6">
-
   {% if requests %}
     {% for req in requests %}
       <div class="bg-white rounded-2xl p-4 mb-3 shadow-sm">
@@ -43,7 +42,6 @@
       </div>
     {% endfor %}
 
-    <!-- Grand total -->
     <div class="bg-slate-900 text-white rounded-2xl p-4 mt-4 flex justify-between items-center">
       <span class="font-semibold">Total on room {{ room.room_number }}</span>
       <span class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ stay.total_billed }}</span>
@@ -56,13 +54,12 @@
     <div class="bg-white rounded-2xl p-8 text-center shadow-sm">
       <div class="text-4xl mb-2">🧾</div>
       <p class="text-slate-500">No orders yet. Your charges will appear here as you order.</p>
-      <a href="{% url 'guest_menu' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_menu' hotel.slug room.qr_token %}?scan=1"
          class="btn-brand inline-block mt-4 px-6 py-3 rounded-xl font-semibold">
         Browse Menu
       </a>
     </div>
   {% endif %}
-
 </div>
 
 {% endblock %}
