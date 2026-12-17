@@ -42,9 +42,12 @@ urlpatterns = [
     path("reception/rooms/manage/<uuid:room_id>/edit/", views.staff_rooms_edit, name="staff_rooms_edit"),
     path("reception/rooms/manage/<uuid:room_id>/toggle/", views.staff_rooms_toggle, name="staff_rooms_toggle"),
     path("reception/rooms/manage/<uuid:room_id>/delete/", views.staff_rooms_delete, name="staff_rooms_delete"),
+    path("reception/rooms/manage/<uuid:room_id>/regenerate-qr/", views.staff_rooms_regenerate_qr, name="staff_rooms_regenerate_qr"),
+    path("reception/qr-codes/<uuid:room_id>/", views.reception_qr_single_view, name="reception_qr_single"),
 
     # Staff QR codes (stub, replaced in Part 14)
     path("reception/qr-codes/", views.reception_qr_codes_view, name="reception_qr_codes"),
+    
 ]
 
 

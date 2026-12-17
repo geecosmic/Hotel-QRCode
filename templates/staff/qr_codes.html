@@ -11,12 +11,12 @@
   </div>
   <button onclick="window.print()"
           class="btn-brand px-5 py-2 rounded-lg font-semibold">
-    🖨️ Print Cards
+    🖨️ Print All Cards
   </button>
 </div>
 
 {% if not cards %}
-  <p class="text-slate-500">No rooms yet. Add rooms in admin first.</p>
+  <p class="text-slate-500">No rooms yet. Add rooms first.</p>
 {% else %}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
     {% for card in cards %}
@@ -36,6 +36,19 @@
         <div class="text-xs text-slate-500 mt-2 break-all">
           {{ card.url }}
         </div>
+
+        <!-- Per-card actions (hidden on print) -->
+        <a href="{% url 'reception_qr_single' card.room.id %}"
+           class="no-print mt-4 px-4 py-2 rounded-lg border text-sm hover:bg-slate-50">
+          🖨️ Print this card
+        </a>
+
+        <form method="post" action="{% url 'staff_rooms_regenerate_qr' card.room.id %}"
+              class="no-print mt-2"
+              onsubmit="return confirm('Regenerate QR for Room {{ card.room.room_number|escapejs }}? Old QR will stop working.');">
+          {% csrf_token %}
+          <button class="text-xs text-amber-700 underline">🔄 Regenerate QR</button>
+        </form>
       </div>
     {% endfor %}
   </div>
