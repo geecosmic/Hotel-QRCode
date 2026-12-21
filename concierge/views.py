@@ -1023,7 +1023,8 @@ def staff_categories_list(request):
     return render(request, "staff/categories_list.html", {
         "grouped": grouped,
         "hotel": hotel,
-        "active_tab": "menu",
+        # "active_tab": "menu",
+        "active_tab": "categories",
     })
 
 
@@ -1090,7 +1091,7 @@ def staff_categories_edit(request, cat_id):
 
     return render(request, "staff/categories_edit.html", {
         "cat": cat,
-        "active_tab": "menu",
+        "active_tab": "categories",
     })
 
 
