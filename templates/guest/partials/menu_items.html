@@ -1,0 +1,92 @@
+{% for category, items in grouped_menu.items %}
+
+  <section class="px-4 mt-6">
+
+    <!-- Category Heading -->
+    <div class="flex items-center justify-between mb-3">
+
+      <h2 class="text-sm uppercase tracking-wider font-bold text-slate-500">
+        {{ category }}
+      </h2>
+
+      <span class="text-xs text-slate-400">
+        {{ items|length }} items
+      </span>
+
+    </div>
+
+
+    <!-- Menu Items -->
+    <div class="space-y-3">
+
+      {% for item in items %}
+
+        <div class="guest-card p-4 flex items-center justify-between gap-3">
+
+          <!-- Item Details -->
+          <div class="flex-1 min-w-0">
+
+            <h3 class="text-base font-bold text-slate-800 break-words">
+              {{ item.name }}
+            </h3>
+
+            {% if item.description %}
+
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed break-words">
+                {{ item.description }}
+              </p>
+
+            {% endif %}
+
+            <p class="text-brand font-bold text-base mt-3">
+              {{ hotel.currency_symbol }}{{ item.price }}
+            </p>
+
+          </div>
+
+
+          <!-- Add Button -->
+          <button type="button"
+                  @click="add('{{ item.id }}', '{{ item.name|escapejs }}', {{ item.price }})"
+                  class="btn-brand flex-shrink-0 min-w-[76px] min-h-[44px]
+                         px-4 py-2 rounded-xl text-sm font-bold
+                         flex items-center justify-center gap-1
+                         active:scale-95 transition">
+
+            <span class="text-lg">+</span>
+            Add
+
+          </button>
+
+        </div>
+
+      {% endfor %}
+
+    </div>
+
+  </section>
+
+{% empty %}
+
+  <!-- Empty Menu -->
+  <div class="px-5 mt-10">
+
+    <div class="bg-white rounded-3xl p-8 text-center border border-slate-100 shadow-sm">
+
+      <div class="w-20 h-20 rounded-full bg-brand-light flex items-center justify-center mx-auto">
+        <span class="text-4xl">🍽️</span>
+      </div>
+
+      <h3 class="text-xl font-bold text-slate-800 mt-5">
+        Menu Unavailable
+      </h3>
+
+      <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+        Nothing is available in this section right now. Please check back later.
+      </p>
+
+    </div>
+
+  </div>
+
+{% endfor %}

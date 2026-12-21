@@ -1,15 +1,131 @@
+
 {% extends "guest/base_guest.html" %}
 {% block content %}
-<div class="p-6 text-center">
-  <div class="mt-16 mb-6 text-5xl">🛎️</div>
-  <h1 class="text-xl font-bold mb-2">{{ hotel.name }}</h1>
-  <p class="text-slate-500 mb-6">
-    This room isn't checked in yet. Please visit the reception desk to
-    activate room service for Room {{ room.room_number }}.
-  </p>
-  <div class="rounded-xl bg-white p-4 text-sm text-slate-600">
-    Once reception checks you in, scan this code again and your menu
-    will be ready.
-  </div>
+
+<div class="min-h-screen bg-slate-50 flex flex-col">
+
+  <!-- Hotel Header -->
+  <header class="bg-white px-5 py-5 border-b border-slate-100">
+
+    <div class="text-center">
+
+      <p class="text-xs uppercase tracking-[0.2em] text-slate-400 font-semibold">
+        Welcome to
+      </p>
+
+      <h1 class="text-xl font-bold text-slate-900 mt-2">
+        {{ hotel.name }}
+      </h1>
+
+    </div>
+
+  </header>
+
+
+  <!-- Main Content -->
+  <main class="flex-1 flex items-center justify-center px-5 py-10">
+
+    <div class="w-full max-w-sm text-center">
+
+      <!-- Icon -->
+      <div class="w-24 h-24 rounded-3xl bg-brand-light flex items-center justify-center mx-auto shadow-sm">
+
+        <span class="text-5xl">🛎️</span>
+
+      </div>
+
+
+      <!-- Heading -->
+      <div class="mt-7">
+
+        <p class="text-xs uppercase tracking-[0.18em] text-brand font-bold">
+          Room {{ room.room_number }}
+        </p>
+
+        <h2 class="text-2xl font-bold text-slate-900 mt-3">
+          Welcome, Guest
+        </h2>
+
+        <p class="text-sm text-slate-500 mt-3 leading-relaxed">
+          Your room service experience is almost ready.
+        </p>
+
+      </div>
+
+
+      <!-- Information Card -->
+      <div class="guest-card mt-7 p-5 text-left">
+
+        <div class="flex items-start gap-3">
+
+          <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
+            <span class="text-xl">🔑</span>
+          </div>
+
+          <div>
+
+            <h3 class="text-sm font-bold text-slate-800">
+              Check-in Required
+            </h3>
+
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+              This room hasn't been checked in yet. Please visit the reception desk to activate room service for Room {{ room.room_number }}.
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- Next Steps -->
+      <div class="mt-4 rounded-2xl bg-brand-light p-4">
+
+        <div class="flex items-start gap-3 text-left">
+
+          <span class="text-xl">📱</span>
+
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Once reception completes your check-in, simply scan this QR code again to access your menu and room services.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Footer -->
+      <div class="mt-8">
+
+        <p class="text-xs text-slate-400">
+          Need assistance?
+        </p>
+
+        <p class="text-sm font-semibold text-slate-600 mt-1">
+          Please contact the reception desk.
+        </p>
+
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <!-- Bottom Footer -->
+  <footer class="px-5 py-5 text-center border-t border-slate-100 bg-white">
+
+    <p class="text-xs text-slate-400">
+      {{ hotel.name }}
+    </p>
+
+    <p class="text-[10px] text-slate-300 mt-1">
+      Your comfort is our priority.
+    </p>
+
+  </footer>
+
 </div>
+
 {% endblock %}

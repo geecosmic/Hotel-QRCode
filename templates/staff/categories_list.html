@@ -1,0 +1,268 @@
+django
+{% extends "staff/base_staff.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto">
+
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+
+    <div>
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl"
+             style="background: var(--brand-light, #eff6ff); color: var(--brand-color, #2563eb);">
+          🗂️
+        </div>
+
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+            Categories
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">
+            Organize and manage your menu categories.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- Add Category Card -->
+  <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-9">
+
+    <div class="p-5 sm:p-6 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+          +
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-900">
+            Add New Category
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Create a category for your food, drinks or room requests.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-5 sm:p-6">
+
+      <form method="post"
+            action="{% url 'staff_categories_add' %}"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {% csrf_token %}
+
+        <!-- Name -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-2">
+            Category Name
+          </label>
+
+          <input
+            name="name"
+            required
+            placeholder="e.g. Continental, Local Cuisine"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10"
+          >
+        </div>
+
+        <!-- Section -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-2">
+            Menu Section
+          </label>
+
+          <select
+            name="section"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10">
+
+            <option value="food">🍽️ Food</option>
+            <option value="drinks">🥤 Drinks</option>
+            <option value="services">🛎️ Room Requests</option>
+
+          </select>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex items-end">
+          <button type="submit"
+                  class="btn-brand w-full py-3 rounded-xl text-sm font-bold shadow-sm hover:opacity-90 transition">
+            + Add Category
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+
+  <!-- Reordering Information -->
+  <div class="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-8">
+
+    <span class="text-lg">💡</span>
+
+    <div>
+      <p class="text-sm font-semibold text-blue-800">
+        Organize your menu
+      </p>
+
+      <p class="text-xs text-blue-700 mt-1 leading-relaxed">
+        Use the up and down arrows to change the order of categories.
+        This order will determine how categories appear on the guest menu.
+      </p>
+    </div>
+
+  </div>
+
+
+  <!-- Categories by Section -->
+  {% for section_key, cats in grouped.items %}
+
+    {% if cats %}
+
+      <div class="mb-9">
+
+        <!-- Section Heading -->
+        <div class="flex items-center justify-between mb-3">
+
+          <div class="flex items-center gap-2">
+
+            {% if section_key == 'food' %}
+              <span class="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center">🍽️</span>
+              <h2 class="text-sm font-bold text-slate-800">Food Categories</h2>
+
+            {% elif section_key == 'drinks' %}
+              <span class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">🥤</span>
+              <h2 class="text-sm font-bold text-slate-800">Drink Categories</h2>
+
+            {% else %}
+              <span class="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center">🛎️</span>
+              <h2 class="text-sm font-bold text-slate-800">Room Request Categories</h2>
+
+            {% endif %}
+
+          </div>
+
+          <span class="text-xs font-semibold text-slate-400">
+            {{ cats|length }} categor{{ cats|length|pluralize:"y,ies" }}
+          </span>
+
+        </div>
+
+
+        <!-- Category List -->
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+
+          {% for cat in cats %}
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-5 border-b border-slate-100 last:border-b-0 hover:bg-slate-50/70 transition">
+
+              <!-- Category Name -->
+              <div class="flex items-center gap-3 min-w-0">
+
+                <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg flex-shrink-0">
+                  {% if section_key == 'food' %}
+                    🍽️
+                  {% elif section_key == 'drinks' %}
+                    🥤
+                  {% else %}
+                    🛎️
+                  {% endif %}
+                </div>
+
+                <div class="min-w-0">
+                  <p class="font-semibold text-sm text-slate-800 break-words">
+                    {{ cat.name }}
+                  </p>
+
+                  <p class="text-xs text-slate-400 mt-1">
+                    Menu category
+                  </p>
+                </div>
+
+              </div>
+
+
+              <!-- Actions -->
+              <div class="flex items-center gap-2 flex-wrap">
+
+                <!-- Move Up -->
+                <form method="post"
+                      action="{% url 'staff_categories_move_up' cat.id %}">
+                  {% csrf_token %}
+
+                  <button type="submit"
+                          class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition flex items-center justify-center"
+                          title="Move up"
+                          aria-label="Move {{ cat.name }} up">
+                    ▲
+                  </button>
+                </form>
+
+
+                <!-- Move Down -->
+                <form method="post"
+                      action="{% url 'staff_categories_move_down' cat.id %}">
+                  {% csrf_token %}
+
+                  <button type="submit"
+                          class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition flex items-center justify-center"
+                          title="Move down"
+                          aria-label="Move {{ cat.name }} down">
+                    ▼
+                  </button>
+                </form>
+
+
+                <!-- Edit -->
+                <a href="{% url 'staff_categories_edit' cat.id %}"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition">
+                  ✏️ Edit
+                </a>
+
+
+                <!-- Delete -->
+                <form method="post"
+                      action="{% url 'staff_categories_delete' cat.id %}"
+                      onsubmit="return confirm('Delete category {{ cat.name|escapejs }}?');">
+
+                  {% csrf_token %}
+
+                  <button type="submit"
+                          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-semibold hover:bg-red-100 transition">
+                    🗑️ Delete
+                  </button>
+
+                </form>
+
+              </div>
+
+            </div>
+
+          {% endfor %}
+
+        </div>
+
+      </div>
+
+    {% endif %}
+
+  {% endfor %}
+
+
+  <!-- Bottom Note -->
+  <div class="text-center py-5">
+    <p class="text-xs text-slate-400">
+      Category Management · Staff Portal
+    </p>
+  </div>
+
+</div>
+
+{% endblock %}

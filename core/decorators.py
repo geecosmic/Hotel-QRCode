@@ -1,10 +1,14 @@
 from functools import wraps
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.http import Http404
+from django.urls import reverse
 from core.models import Room
+from django.contrib import messages
+
 
 
 COOKIE_NAME = "stay_uid"
-COOKIE_MAX_AGE = 60 * 60 * 24 * 30   # 30 days
+COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 
 def valid_room_session(view_func):
@@ -16,7 +20,6 @@ def valid_room_session(view_func):
             .first()
         )
         if room is None:
-            from django.http import Http404
             raise Http404("Room not found")
 
         stay = room.active_stay
@@ -25,30 +28,39 @@ def valid_room_session(view_func):
                 "room": room, "hotel": room.hotel,
             })
 
-        stay_uid = str(stay.id)
         cookie_uid = request.COOKIES.get(COOKIE_NAME, "")
-        is_fresh_scan = request.GET.get("scan") == "1"
-
-        if is_fresh_scan:
-            response = view_func(
-                request, hotel_slug, qr_token,
-                room=room, stay=stay, *args, **kwargs,
-            )
-            response.set_cookie(
-                COOKIE_NAME, stay_uid,
-                max_age=COOKIE_MAX_AGE,
-                httponly=True, samesite="Lax",
-            )
-            return response
-
-        if cookie_uid != stay_uid:
-            return render(request, "guest/needs_scan.html", {
-                "room": room, "hotel": room.hotel,
+        if cookie_uid != str(stay.id):
+            verify_url = reverse("guest_verify", kwargs={
+                "hotel_slug": hotel_slug,
+                "qr_token": qr_token,
             })
+            return redirect(verify_url)
 
-        return view_func(
-            request, hotel_slug, qr_token,
-            room=room, stay=stay, *args, **kwargs,
-        )
+        return view_func(request, hotel_slug, qr_token, *args, room=room, stay=stay, **kwargs)
 
     return wrapper
+
+
+
+
+def superuser_required(view_func):
+    """
+    Only superusers can access the decorated view.
+    Non-superusers are sent back to the rooms grid with a message.
+    """
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            messages.error(request, "Only the admin can access that page.")
+            return redirect("reception_grid")
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+
+
+
+
+
+
+

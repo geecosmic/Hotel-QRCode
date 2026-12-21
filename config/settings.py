@@ -18,11 +18,10 @@ SECRET_KEY = env(
 )
 
 # DEBUG = env("DEBUG")
-# DEBUG = os.getenv('DEBUG', 'False') == 'True'
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "hotelqr.pythonanywhere.com"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "hotelqr.pythonanywhere.com","192.168.18.2"]
 
 
 
@@ -84,12 +83,22 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # Database
+
 DATABASES = {
     "default": env.db(
         "DATABASE_URL",
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
     )
 }
+
+# Enable WAL mode for SQLite (only when using sqlite3)
+if "sqlite3" in DATABASES["default"]["ENGINE"]:
+    DATABASES["default"].setdefault("OPTIONS", {})
+    DATABASES["default"]["OPTIONS"]["init_command"] = (
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;"
+    )
+    
+
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [

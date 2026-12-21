@@ -1,0 +1,123 @@
+
+{% extends "guest/base_guest.html" %}
+{% block content %}
+
+<div class="min-h-screen flex flex-col justify-center px-5 py-10">
+
+  <!-- Hotel Header -->
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-brand-light mb-4">
+      <span class="text-3xl">🔐</span>
+    </div>
+
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+      {{ hotel.name }}
+    </h1>
+
+    <div class="flex items-center justify-center gap-2 mt-3">
+      <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-sm font-medium">
+        Room {{ room.room_number }}
+      </span>
+
+      <span class="text-slate-300">•</span>
+
+      <span class="text-sm text-slate-500">
+        Guest Verification
+      </span>
+    </div>
+  </div>
+
+  <!-- Verification Card -->
+  <div class="guest-card p-6 sm:p-8">
+
+    <div class="mb-6">
+      <h2 class="text-xl font-semibold text-slate-900 mb-2">
+        Welcome, Guest
+      </h2>
+
+      <p class="text-sm leading-6 text-slate-500">
+        To securely access your room menu, services, and bill,
+        please verify your identity.
+      </p>
+    </div>
+
+    <!-- Instruction -->
+    <div class="flex items-start gap-3 rounded-xl bg-brand-light p-4 mb-6">
+      <span class="text-xl mt-0.5">🛡️</span>
+
+      <p class="text-sm text-slate-700 leading-6">
+        Enter the <strong>last name</strong> of the guest registered
+        for this room.
+      </p>
+    </div>
+
+    <!-- Error Message -->
+    {% if error %}
+      <div class="rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm p-4 mb-5 flex items-start gap-3">
+        <span class="text-lg">⚠️</span>
+        <p class="leading-5">{{ error }}</p>
+      </div>
+    {% endif %}
+
+    <!-- Verification Form -->
+    {% if not locked %}
+      <form method="post" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+          <label for="last_name" class="block text-sm font-semibold text-slate-700 mb-2">
+            Guest Last Name
+          </label>
+
+          <input
+            id="last_name"
+            name="last_name"
+            type="text"
+            required
+            autofocus
+            autocomplete="off"
+            placeholder="Enter your last name"
+            class="w-full border border-slate-200 rounded-xl px-4 py-4 text-base text-center font-medium tracking-wide bg-slate-50 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10 outline-none transition"
+          >
+        </div>
+
+        <button
+          type="submit"
+          class="btn-brand w-full py-4 rounded-xl font-bold text-base flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition"
+        >
+          <span>Verify & Continue</span>
+          <span>→</span>
+        </button>
+      </form>
+    {% else %}
+      <div class="rounded-xl bg-slate-100 p-4 text-center">
+        <div class="text-2xl mb-2">🔒</div>
+        <p class="text-sm font-semibold text-slate-700">
+          Verification temporarily unavailable
+        </p>
+        <p class="text-xs text-slate-500 mt-1">
+          Please contact the reception desk for assistance.
+        </p>
+      </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Security Footer -->
+  <div class="text-center mt-8 max-w-xs mx-auto">
+    <div class="flex items-center justify-center gap-2 text-slate-400 mb-2">
+      <span class="text-sm">🔒</span>
+      <span class="text-xs font-semibold uppercase tracking-wider">
+        Secure Room Access
+      </span>
+    </div>
+
+    <p class="text-xs text-slate-400 leading-5">
+      Only guests checked into this room can access the menu,
+      room services, and bill.
+    </p>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,40 +1,147 @@
+
 {% extends "staff/base_staff.html" %}
 {% block title %}Edit {{ item.name }}{% endblock %}
 {% block content %}
 
-<a href="{% url 'staff_menu_list' %}?category={{ selected_category }}"
-   class="text-slate-500 text-sm">← Back to menu</a>
+<div class="max-w-3xl mx-auto space-y-6">
 
-<h1 class="text-2xl font-bold mt-4 mb-6">Edit item</h1>
+  <!-- Page Header -->
+  <div>
+    <a href="{% url 'staff_menu_list' %}?category={{ selected_category }}"
+       class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600 transition">
+      <span>←</span> Back to menu
+    </a>
 
-<form method="post" class="bg-white rounded-2xl p-6 shadow-sm max-w-xl">
-  {% csrf_token %}
-  <input type="hidden" name="category_filter" value="{{ selected_category }}">
+    <div class="mt-5">
+      <h1 class="text-2xl font-bold text-slate-800">Edit Menu Item</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Update the details, category, pricing and description of this item.
+      </p>
+    </div>
+  </div>
 
-  <label class="block text-sm text-slate-600 mb-1">Name</label>
-  <input name="name" required value="{{ item.name }}"
-         class="w-full border rounded px-3 py-2 mb-4">
+  <!-- Edit Form -->
+  <form method="post" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    {% csrf_token %}
+    <input type="hidden" name="category_filter" value="{{ selected_category }}">
 
-  <label class="block text-sm text-slate-600 mb-1">Category</label>
-  <input name="category" required value="{{ item.category }}"
-         class="w-full border rounded px-3 py-2 mb-4">
+    <div class="p-5 sm:p-7 space-y-5">
 
-  <label class="block text-sm text-slate-600 mb-1">Section</label>
-  <select name="section" class="w-full border rounded px-3 py-2 mb-4">
-    <option value="food" {% if item.section == "food" %}selected{% endif %}>Food</option>
-    <option value="drinks" {% if item.section == "drinks" %}selected{% endif %}>Drinks</option>
-    <option value="services" {% if item.section == "services" %}selected{% endif %}>Room Requests</option>
-  </select>
+      <!-- Item Name -->
+      <div>
+        <label for="item-name" class="block text-sm font-semibold text-slate-700 mb-2">
+          Item Name <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="item-name"
+          name="name"
+          type="text"
+          required
+          value="{{ item.name }}"
+          placeholder="Enter item name"
+          class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+        >
+      </div>
 
-  <label class="block text-sm text-slate-600 mb-1">Price</label>
-  <input name="price" required type="number" step="0.01" value="{{ item.price }}"
-         class="w-full border rounded px-3 py-2 mb-4">
+      <!-- Category and Section -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-  <label class="block text-sm text-slate-600 mb-1">Description</label>
-  <textarea name="description" rows="2"
-            class="w-full border rounded px-3 py-2 mb-4">{{ item.description }}</textarea>
+        <div>
+          <label for="item-category" class="block text-sm font-semibold text-slate-700 mb-2">
+            Category <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="item-category"
+            name="category"
+            required
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+            <option value="">— Choose category —</option>
+            {% for cat in all_categories %}
+              <option value="{{ cat.name }}" {% if cat.name == item.category %}selected{% endif %}>
+                {{ cat.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
 
-  <button class="btn-brand w-full py-2 rounded font-semibold">Save changes</button>
-</form>
+        <div>
+          <label for="item-section" class="block text-sm font-semibold text-slate-700 mb-2">
+            Section
+          </label>
+          <select
+            id="item-section"
+            name="section"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+            <option value="food" {% if item.section == "food" %}selected{% endif %}>Food</option>
+            <option value="drinks" {% if item.section == "drinks" %}selected{% endif %}>Drinks</option>
+            <option value="services" {% if item.section == "services" %}selected{% endif %}>Room Requests</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Price -->
+      <div>
+        <label for="item-price" class="block text-sm font-semibold text-slate-700 mb-2">
+          Price <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="item-price"
+          name="price"
+          type="number"
+          step="0.01"
+          required
+          value="{{ item.price }}"
+          placeholder="0.00"
+          class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+        >
+        <p class="text-xs text-slate-400 mt-1.5">
+          Enter the selling price for this menu item.
+        </p>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="item-description" class="block text-sm font-semibold text-slate-700 mb-2">
+          Description
+        </label>
+        <textarea
+          id="item-description"
+          name="description"
+          rows="4"
+          placeholder="Describe this item..."
+          class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 resize-y focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+        >{{ item.description }}</textarea>
+        <p class="text-xs text-slate-400 mt-1.5">
+          A short description helps guests understand what they are ordering.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Form Actions -->
+    <div class="px-5 sm:px-7 py-4 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+
+      <a
+        href="{% url 'staff_menu_list' %}?category={{ selected_category }}"
+        class="text-sm font-medium text-slate-500 hover:text-slate-800 text-center py-2 transition"
+      >
+        Cancel
+      </a>
+
+      <button
+        type="submit"
+        class="btn-brand inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm shadow-sm"
+      >
+        <span>Save Changes</span>
+        <span aria-hidden="true">→</span>
+      </button>
+
+    </div>
+  </form>
+
+</div>
 
 {% endblock %}

@@ -1,52 +1,309 @@
+
 {% extends "staff/base_staff.html" %}
 {% block title %}Hotel Settings{% endblock %}
+
 {% block content %}
 
-<h1 class="text-2xl font-bold mb-6">⚙️ Hotel Settings</h1>
+<div class="max-w-3xl mx-auto space-y-6">
 
-<form method="post" action="{% url 'staff_settings_save' %}"
-      class="bg-white rounded-2xl p-6 shadow-sm max-w-xl">
-
-  {% csrf_token %}
-
-  <label class="block text-sm text-slate-600 mb-1">Hotel name</label>
-  <input name="name" required value="{{ hotel.name }}"
-         class="w-full border rounded px-3 py-2 mb-4">
-
-  <label class="block text-sm text-slate-600 mb-1">Wi-Fi network name</label>
-  <input name="wifi_ssid" value="{{ hotel.wifi_ssid }}"
-         class="w-full border rounded px-3 py-2 mb-4">
-
-  <label class="block text-sm text-slate-600 mb-1">Wi-Fi password</label>
-  <input name="wifi_password" value="{{ hotel.wifi_password }}"
-         class="w-full border rounded px-3 py-2 mb-4">
-
-  <div class="grid grid-cols-2 gap-4 mb-4">
-    <div>
-      <label class="block text-sm text-slate-600 mb-1">Currency symbol</label>
-      <input name="currency_symbol" value="{{ hotel.currency_symbol }}"
-             class="w-full border rounded px-3 py-2">
+  <!-- Page heading -->
+  <div class="flex items-start gap-3">
+    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/>
+      </svg>
     </div>
+
     <div>
-      <label class="block text-sm text-slate-600 mb-1">Brand color</label>
-      <input name="primary_color" value="{{ hotel.primary_color }}"
-             class="w-full border rounded px-3 py-2 font-mono">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+        Hotel Settings
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Manage your hotel's identity, guest Wi-Fi details and branding.
+      </p>
     </div>
   </div>
 
-  <label class="block text-sm text-slate-600 mb-1">Hotel slug (read-only)</label>
-  <input value="{{ hotel.slug }}" readonly
-         class="w-full border rounded px-3 py-2 mb-1 bg-slate-100 font-mono">
-  <p class="text-xs text-slate-500 mb-4">
-    ⚠️ Changing this breaks existing printed QR codes. Leave it unless you reprint all QR cards.
-  </p>
+  <!-- Settings form -->
+  <form method="post" action="{% url 'staff_settings_save' %}"
+        class="space-y-5">
 
-  <button class="btn-brand w-full py-2 rounded font-semibold">Save settings</button>
-</form>
+    {% csrf_token %}
 
-<div class="mt-8 max-w-xl text-xs text-slate-500">
-  Current guest URL pattern:
-  <code class="bg-slate-200 px-1 rounded">/h/{{ hotel.slug }}/r/&lt;room-token&gt;/</code>
+    <!-- Hotel information -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+      <div class="px-5 sm:px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21V8l9-5 9 5v13"/>
+            <path d="M9 21v-8h6v8"/>
+            <path d="M3 11h18"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-slate-900">Hotel information</h2>
+          <p class="text-sm text-slate-500">
+            Basic details about your property.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6">
+        <label for="hotel_name"
+               class="block text-sm font-semibold text-slate-700 mb-2">
+          Hotel name <span class="text-red-500">*</span>
+        </label>
+
+        <input
+          id="hotel_name"
+          name="name"
+          type="text"
+          required
+          value="{{ hotel.name }}"
+          placeholder="Enter your hotel name"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+        >
+      </div>
+    </div>
+
+    <!-- Wi-Fi settings -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+      <div class="px-5 sm:px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <path d="M12 20h.01"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-slate-900">Guest Wi-Fi</h2>
+          <p class="text-sm text-slate-500">
+            Configure the Wi-Fi information provided to guests.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+
+        <div>
+          <label for="wifi_ssid"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Wi-Fi network name
+          </label>
+
+          <input
+            id="wifi_ssid"
+            name="wifi_ssid"
+            type="text"
+            value="{{ hotel.wifi_ssid }}"
+            placeholder="Enter Wi-Fi network name"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          >
+        </div>
+
+        <div>
+          <label for="wifi_password"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Wi-Fi password
+          </label>
+
+          <input
+            id="wifi_password"
+            name="wifi_password"
+            type="text"
+            value="{{ hotel.wifi_password }}"
+            placeholder="Enter Wi-Fi password"
+            autocomplete="off"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          >
+
+          <p class="text-xs text-slate-500 mt-2">
+            Make sure the Wi-Fi details are correct before saving.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Branding settings -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+      <div class="px-5 sm:px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-1.5a1.5 1.5 0 0 1-1.4-2A9 9 0 0 0 12 3Z"/>
+            <circle cx="7.5" cy="10" r=".8"/>
+            <circle cx="10" cy="6.5" r=".8"/>
+            <circle cx="15" cy="7.5" r=".8"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-slate-900">Branding & currency</h2>
+          <p class="text-sm text-slate-500">
+            Customize the appearance and currency used by your hotel.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <div>
+          <label for="currency_symbol"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Currency symbol
+          </label>
+
+          <input
+            id="currency_symbol"
+            name="currency_symbol"
+            type="text"
+            value="{{ hotel.currency_symbol }}"
+            placeholder="e.g. ₦, $, £"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          >
+        </div>
+
+        <div>
+          <label for="primary_color"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Brand color
+          </label>
+
+          <div class="flex items-center gap-2">
+            <input
+              id="primary_color"
+              name="primary_color"
+              type="text"
+              value="{{ hotel.primary_color }}"
+              placeholder="#2563EB"
+              class="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+            >
+          </div>
+
+          <p class="text-xs text-slate-500 mt-2">
+            Enter a hexadecimal color value, for example #2563EB.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Hotel URL / slug -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+      <div class="px-5 sm:px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-slate-900">Hotel URL</h2>
+          <p class="text-sm text-slate-500">
+            Your hotel's unique address used by guest QR codes.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6">
+
+        <label for="hotel_slug"
+               class="block text-sm font-semibold text-slate-700 mb-2">
+          Hotel slug
+          <span class="ml-1 text-xs font-medium text-slate-400">(Read-only)</span>
+        </label>
+
+        <input
+          id="hotel_slug"
+          value="{{ hotel.slug }}"
+          readonly
+          class="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-mono text-slate-600 cursor-not-allowed"
+        >
+
+        <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div class="flex gap-3">
+            <div class="shrink-0 text-amber-600">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                   viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/>
+                <path d="M12 9v4M12 17h.01"/>
+              </svg>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-semibold text-amber-900">
+                Important: Do not change your hotel slug casually
+              </h3>
+              <p class="text-sm text-amber-800/90 mt-1 leading-relaxed">
+                Changing this slug can break existing printed QR codes. Leave it unchanged unless you are prepared to regenerate and reprint all affected QR cards.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Save button -->
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+      <button type="submit"
+              class="btn-brand inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-3 rounded-xl text-sm font-semibold shadow-sm hover:shadow transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+        Save settings
+      </button>
+    </div>
+
+  </form>
+
+  <!-- Guest URL information -->
+  <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/>
+          <path d="M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/>
+        </svg>
+      </div>
+
+      <div class="min-w-0">
+        <h3 class="text-sm font-semibold text-slate-800">
+          Current guest URL pattern
+        </h3>
+        <p class="text-xs text-slate-500 mt-1 mb-3">
+          This is the URL structure used by your room QR codes.
+        </p>
+
+        <code class="block w-full overflow-x-auto whitespace-nowrap rounded-lg bg-white border border-slate-200 px-3 py-3 text-xs sm:text-sm font-mono text-blue-700">
+          /h/{{ hotel.slug }}/r/&lt;room-token&gt;/
+        </code>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 {% endblock %}

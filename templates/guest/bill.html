@@ -1,65 +1,121 @@
+
 {% extends "guest/base_guest.html" %}
 {% block content %}
 
-<div class="flex items-center justify-between px-4 pt-4">
-  <a href="{% url 'guest_hub' hotel.slug room.qr_token %}?scan=1" class="text-slate-500">← Back</a>
-  <span class="text-xs px-3 py-1 rounded-full bg-slate-200">Room {{ room.room_number }}</span>
-</div>
+<div class="min-h-screen bg-slate-50">
 
-<h1 class="px-4 mt-2 text-2xl font-bold">My Bill</h1>
-<p class="px-4 mt-1 text-sm text-slate-500">{{ stay.guest_name }} — everything charged to your room</p>
+  <!-- Header -->
+  <header class="bg-white px-5 pt-5 pb-5 border-b border-slate-100">
 
-<div class="px-4 mt-6">
-  {% if requests %}
-    {% for req in requests %}
-      <div class="bg-white rounded-2xl p-4 mb-3 shadow-sm">
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-xs text-slate-500">{{ req.created_at|date:"M d, H:i" }}</span>
-          <span class="text-xs uppercase font-semibold
-                       {% if req.status == 'pending' %}text-amber-600
-                       {% elif req.status == 'in_progress' %}text-blue-600
-                       {% elif req.status == 'completed' %}text-green-600
-                       {% else %}text-slate-500{% endif %}">
-            {{ req.get_status_display }}
-          </span>
-        </div>
+    <div class="flex items-center justify-between">
 
-        {% for item in req.items %}
-          <div class="flex justify-between text-sm py-1">
-            <span>{{ item.name }} <span class="text-slate-400">× {{ item.qty }}</span></span>
-            <span>{{ hotel.currency_symbol }}{{ item.price }}</span>
-          </div>
-        {% endfor %}
+      <a href="{% url 'guest_hub' hotel.slug room.qr_token %}"
+         class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition">
 
-        {% if req.special_instructions %}
-          <p class="text-xs italic text-slate-500 mt-1">“{{ req.special_instructions }}”</p>
-        {% endif %}
+        <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-lg">
+          ←
+        </span>
 
-        <div class="border-t mt-2 pt-2 flex justify-between font-bold">
-          <span>Order total</span>
-          <span>{{ hotel.currency_symbol }}{{ req.total_amount }}</span>
-        </div>
-      </div>
-    {% endfor %}
+        Back to Home
 
-    <div class="bg-slate-900 text-white rounded-2xl p-4 mt-4 flex justify-between items-center">
-      <span class="font-semibold">Total on room {{ room.room_number }}</span>
-      <span class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ stay.total_billed }}</span>
-    </div>
-
-    <p class="text-xs text-slate-500 text-center mt-3">
-      Please Settle this bill before checkout.
-    </p>
-  {% else %}
-    <div class="bg-white rounded-2xl p-8 text-center shadow-sm">
-      <div class="text-4xl mb-2">🧾</div>
-      <p class="text-slate-500">No orders yet. Your charges will appear here as you order.</p>
-      <a href="{% url 'guest_menu' hotel.slug room.qr_token %}?scan=1"
-         class="btn-brand inline-block mt-4 px-6 py-3 rounded-xl font-semibold">
-        Browse Menu
       </a>
+
+      <span class="bg-brand-light text-brand px-3 py-1.5 rounded-full text-xs font-bold">
+        Room {{ room.room_number }}
+      </span>
+
     </div>
-  {% endif %}
+
+  </header>
+
+
+  <!-- Bill Introduction -->
+  <section class="px-5 pt-7 pb-5">
+
+    <div class="flex items-center gap-3">
+
+      <div class="w-12 h-12 rounded-2xl bg-brand-light flex items-center justify-center">
+        <span class="text-2xl">🧾</span>
+      </div>
+
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+          Guest Account
+        </p>
+
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">
+          My Bill
+        </h1>
+      </div>
+
+    </div>
+
+    <p class="text-sm text-slate-500 mt-4 leading-relaxed">
+      Hello, <span class="font-semibold text-slate-700">{{ stay.guest_name }}</span>.
+      Here is a summary of everything charged to your room.
+    </p>
+
+  </section>
+
+
+  <!-- Live Bill Content -->
+  <section class="px-4 pb-8">
+
+    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+
+      <!-- Live Update Indicator -->
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+
+        <div class="flex items-center gap-2">
+
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+
+          <span class="text-xs font-semibold text-slate-500">
+            Live Bill
+          </span>
+
+        </div>
+
+        <span class="text-xs text-slate-400">
+          Updates automatically
+        </span>
+
+      </div>
+
+
+      <!-- HTMX Live Region -->
+      <div id="bill-live"
+           hx-get="{% url 'guest_bill_partial' hotel.slug room.qr_token %}"
+           hx-trigger="every 8s"
+           hx-swap="innerHTML"
+           class="p-4">
+
+        {% include "guest/partials/bill_body.html" %}
+
+      </div>
+
+    </div>
+
+    <!-- Checkout Note -->
+    <div class="mt-5 px-3 text-center">
+
+      <div class="flex items-center justify-center gap-2 mb-2">
+        <span class="text-lg">ℹ️</span>
+
+        <p class="text-xs font-semibold text-slate-600">
+          Payment Information
+        </p>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Outstanding charges can be settled at the front desk during checkout.
+        Please contact reception if you have any questions about your bill.
+      </p>
+
+    </div>
+
+  </section>
+
 </div>
 
 {% endblock %}

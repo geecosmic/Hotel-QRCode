@@ -1,102 +1,304 @@
+
 {% extends "staff/base_staff.html" %}
 {% block title %}Menu Management{% endblock %}
 {% block content %}
 
-<div class="flex justify-between items-center mb-6 gap-4 flex-wrap">
-  <h1 class="text-2xl font-bold">🍽️ Menu</h1>
+<div class="space-y-7">
 
-  <!-- Category filter -->
-  <form method="get" class="flex items-center gap-2">
-    <label for="category" class="text-sm text-slate-600">Category:</label>
-    <select id="category" name="category"
-            onchange="this.form.submit()"
-            class="border rounded px-3 py-2 text-sm bg-white">
-      <option value="">All categories</option>
-      {% for cat in categories %}
-        <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>
-          {{ cat }}
-        </option>
-      {% endfor %}
-    </select>
-    <noscript><button class="btn-brand px-3 py-2 rounded text-sm">Filter</button></noscript>
-  </form>
-</div>
+  <!-- Page Header -->
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+        <span>🍽️</span> Menu Management
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Manage menu items, prices, categories and guest availability.
+      </p>
+    </div>
 
-<!-- Add new item form -->
-<div class="bg-white rounded-2xl p-5 shadow-sm mb-8">
-  <h2 class="font-bold mb-3">Add a new item</h2>
-  <form method="post" action="{% url 'staff_menu_add' %}" class="grid sm:grid-cols-2 gap-3">
-    {% csrf_token %}
-    <input type="hidden" name="category_filter" value="{{ selected_category }}">
+    <a href="{% url 'staff_categories_list' %}"
+       class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm">
+      <span>🗂️</span>
+      Manage Categories
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
 
-    <input name="name" required placeholder="Name (e.g. Star Lager)"
-           class="border rounded px-3 py-2">
-    <input name="category" required placeholder="Category (Food, Beer, Wine…)"
-           list="categories" class="border rounded px-3 py-2">
-    <datalist id="categories">
-      <option value="Food">
-      <option value="Beer">
-      <option value="Wine">
-      <option value="Soft Drink">
-      <option value="Spirits">
-      <option value="Cocktails">
-      <option value="Extras">
-    </datalist>
 
-    <select name="section" class="border rounded px-3 py-2">
-      <option value="food">Food</option>
-      <option value="drinks">Drinks</option>
-      <option value="services">Room Requests</option>
-    </select>
+  <!-- Category Filter -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+    <form method="get" class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div class="flex-1">
+        <label for="category" class="block text-sm font-semibold text-slate-700 mb-1.5">
+          Filter Menu by Category
+        </label>
 
-    <input name="price" required type="number" step="0.01" placeholder="Price (e.g. 1500)"
-           class="border rounded px-3 py-2">
-    <input name="description" placeholder="Description (optional)"
-           class="border rounded px-3 py-2 sm:col-span-2">
-    <button class="btn-brand sm:col-span-2 py-2 rounded font-semibold">
-      Add item
-    </button>
-  </form>
-</div>
+        <select
+          id="category"
+          name="category"
+          onchange="this.form.submit()"
+          class="w-full sm:max-w-sm border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+        >
+          <option value="">All categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>
+              {{ cat }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
 
-<!-- Menu items grouped by category -->
-{% for category, items in grouped.items %}
-  <div class="mb-8">
-    <h2 class="text-xs uppercase tracking-wide text-slate-500 font-semibold mb-3">{{ category }}</h2>
-    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-      {% for item in items %}
-        <div class="flex items-center justify-between px-4 py-3 border-b last:border-b-0
-                    {% if not item.is_available %}opacity-50{% endif %}">
-          <div class="min-w-0">
-            <div class="font-medium">{{ item.name }}</div>
-            {% if item.description %}
-              <div class="text-xs text-slate-500 truncate">{{ item.description }}</div>
-            {% endif %}
-            <div class="text-sm text-slate-600 mt-1">
-              {{ hotel.currency_symbol }}{{ item.price }}
-              · <span class="text-xs uppercase text-slate-500">{{ item.section }}</span>
-              {% if not item.is_available %}
-                · <span class="text-amber-600 font-semibold">Hidden</span>
-              {% endif %}
+      <noscript>
+        <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-sm font-semibold">
+          Filter
+        </button>
+      </noscript>
+    </form>
+  </div>
+
+
+  <!-- Add New Menu Item -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+    <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+        +
+      </div>
+      <div>
+        <h2 class="font-bold text-slate-800">Add New Menu Item</h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Add a new food item, drink or room request service.
+        </p>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'staff_menu_add' %}" class="p-5 sm:p-6">
+      {% csrf_token %}
+      <input type="hidden" name="category_filter" value="{{ selected_category }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- Name -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Item Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            name="name"
+            required
+            placeholder="e.g. Star Lager"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+        </div>
+
+        <!-- Category -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Category <span class="text-red-500">*</span>
+          </label>
+          <select
+            name="category"
+            required
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+            <option value="">— Choose category —</option>
+            {% for cat in all_categories %}
+              <option value="{{ cat.name }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Section -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Section
+          </label>
+          <select
+            name="section"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+            <option value="food">Food</option>
+            <option value="drinks">Drinks</option>
+            <option value="services">Room Requests</option>
+          </select>
+        </div>
+
+        <!-- Price -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Price <span class="text-red-500">*</span>
+          </label>
+          <input
+            name="price"
+            required
+            type="number"
+            step="0.01"
+            placeholder="e.g. 1500"
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+        </div>
+
+        <!-- Description -->
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+            Description
+            <span class="font-normal text-slate-400">(Optional)</span>
+          </label>
+          <input
+            name="description"
+            placeholder="Enter a short description of this item..."
+            class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition"
+          >
+        </div>
+
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 flex justify-end">
+        <button
+          type="submit"
+          class="btn-brand inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold shadow-sm"
+        >
+          <span>+</span>
+          Add Menu Item
+        </button>
+      </div>
+    </form>
+  </div>
+
+
+  <!-- Menu Items -->
+  <div class="space-y-6">
+
+    <div>
+      <h2 class="text-lg font-bold text-slate-800">Menu Items</h2>
+      <p class="text-sm text-slate-500 mt-1">
+        Review and manage your existing menu items.
+      </p>
+    </div>
+
+    {% for category, items in grouped.items %}
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+        <!-- Category Heading -->
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shrink-0">
+              📁
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-slate-800 truncate">{{ category }}</h3>
+              <p class="text-xs text-slate-500">Menu category</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <a href="{% url 'staff_menu_edit' item.id %}?category={{ selected_category }}"
-               class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">Edit</a>
-            <form method="post" action="{% url 'staff_menu_toggle' item.id %}">
-              {% csrf_token %}
-              <input type="hidden" name="category_filter" value="{{ selected_category }}">
-              <button class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">
-                {% if item.is_available %}Hide{% else %}Show{% endif %}
-              </button>
-            </form>
-          </div>
+
+          <span class="text-xs font-semibold bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-full shrink-0">
+            {{ items|length }} item{{ items|length|pluralize }}
+          </span>
         </div>
-      {% endfor %}
-    </div>
+
+        <!-- Items in Category -->
+        <div class="divide-y divide-slate-100">
+
+          {% for item in items %}
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/70 transition-colors
+                        {% if not item.is_available %}bg-slate-50/50{% endif %}">
+
+              <!-- Item Details -->
+              <div class="min-w-0 flex-1 {% if not item.is_available %}opacity-60{% endif %}">
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-semibold text-slate-800">
+                    {{ item.name }}
+                  </h4>
+
+                  {% if not item.is_available %}
+                    <span class="inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full bg-amber-50 text-amber-700">
+                      Hidden
+                    </span>
+                  {% endif %}
+                </div>
+
+                {% if item.description %}
+                  <p class="text-sm text-slate-500 mt-1 break-words">
+                    {{ item.description }}
+                  </p>
+                {% endif %}
+
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
+                  <span class="text-sm font-bold text-slate-800">
+                    {{ hotel.currency_symbol }}{{ item.price }}
+                  </span>
+
+                  <span class="text-xs text-slate-300">•</span>
+
+                  <span class="text-xs uppercase tracking-wide font-medium text-slate-500">
+                    {{ item.section }}
+                  </span>
+                </div>
+
+              </div>
+
+              <!-- Item Actions -->
+              <div class="flex items-center gap-2 shrink-0">
+
+                <a
+                  href="{% url 'staff_menu_edit' item.id %}?category={{ selected_category }}"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition"
+                >
+                  <span>✏️</span>
+                  Edit
+                </a>
+
+                <form method="post" action="{% url 'staff_menu_toggle' item.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="category_filter" value="{{ selected_category }}">
+
+                  <button
+                    type="submit"
+                    class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg border text-sm font-medium transition
+                    {% if item.is_available %}
+                      border-amber-200 text-amber-700 hover:bg-amber-50
+                    {% else %}
+                      border-green-200 text-green-700 hover:bg-green-50
+                    {% endif %}"
+                  >
+                    {% if item.is_available %}
+                      Hide
+                    {% else %}
+                      Show
+                    {% endif %}
+                  </button>
+                </form>
+
+              </div>
+
+            </div>
+          {% endfor %}
+
+        </div>
+      </div>
+
+    {% empty %}
+
+      <!-- Empty State -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-14 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-3xl mb-4">
+          🍽️
+        </div>
+
+        <h3 class="text-lg font-semibold text-slate-800">
+          No menu items found
+        </h3>
+
+        <p class="text-sm text-slate-500 mt-2 max-w-sm mx-auto">
+          There are no items in this category yet. Add your first menu item using the form above.
+        </p>
+      </div>
+
+    {% endfor %}
+
   </div>
-{% empty %}
-  <p class="text-slate-500">No items in this category.</p>
-{% endfor %}
+
+</div>
 
 {% endblock %}

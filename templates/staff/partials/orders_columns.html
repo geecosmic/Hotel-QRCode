@@ -14,9 +14,17 @@
         <div class="text-sm text-slate-600 mb-2">{{ req.stay_session.guest_name }}</div>
         <ul class="text-sm mb-2">
           {% for item in req.items %}
-            <li class="flex justify-between">
+            <li class="flex justify-between items-center">
               <span>{{ item.name }}</span>
-              <span>× {{ item.qty }}</span>
+              <span class="flex items-center gap-2">
+                × {{ item.qty }}
+                <form method="post"
+                      action="{% url 'staff_cancel_order_item' req.id forloop.counter0 %}"
+                      onsubmit="return confirm('Cancel {{ item.name|escapejs }} × {{ item.qty }}?');">
+                  {% csrf_token %}
+                  <button class="text-xs text-red-500 hover:underline">Cancel</button>
+                </form>
+              </span>
             </li>
           {% endfor %}
         </ul>
@@ -34,6 +42,14 @@
                 class="w-full bg-amber-600 text-white rounded-lg py-2 text-sm font-semibold">
           Accept &amp; Start
         </button>
+        <form method="post" action="{% url 'staff_cancel_order' req.id %}"
+              class="mt-1"
+              onsubmit="return confirm('Cancel entire order for Room {{ req.room.room_number|escapejs }}?');">
+          {% csrf_token %}
+          <button class="w-full text-xs text-red-600 border border-red-200 rounded-lg py-1 hover:bg-red-50">
+            Cancel whole order
+          </button>
+        </form>
       </div>
     {% empty %}
       <p class="text-xs text-slate-400">No new requests.</p>
@@ -54,9 +70,17 @@
         <div class="text-sm text-slate-600 mb-2">{{ req.stay_session.guest_name }}</div>
         <ul class="text-sm mb-2">
           {% for item in req.items %}
-            <li class="flex justify-between">
+            <li class="flex justify-between items-center">
               <span>{{ item.name }}</span>
-              <span>× {{ item.qty }}</span>
+              <span class="flex items-center gap-2">
+                × {{ item.qty }}
+                <form method="post"
+                      action="{% url 'staff_cancel_order_item' req.id forloop.counter0 %}"
+                      onsubmit="return confirm('Cancel {{ item.name|escapejs }} × {{ item.qty }}?');">
+                  {% csrf_token %}
+                  <button class="text-xs text-red-500 hover:underline">Cancel</button>
+                </form>
+              </span>
             </li>
           {% endfor %}
         </ul>
@@ -74,6 +98,14 @@
                 class="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-semibold">
           Mark Completed
         </button>
+        <form method="post" action="{% url 'staff_cancel_order' req.id %}"
+              class="mt-1"
+              onsubmit="return confirm('Cancel entire order for Room {{ req.room.room_number|escapejs }}?');">
+          {% csrf_token %}
+          <button class="w-full text-xs text-red-600 border border-red-200 rounded-lg py-1 hover:bg-red-50">
+            Cancel whole order
+          </button>
+        </form>
       </div>
     {% empty %}
       <p class="text-xs text-slate-400">Nothing in progress.</p>
@@ -111,3 +143,35 @@
   </div>
 
 </div>
+
+<!-- Cancelled today -->
+{% if cancelled_today %}
+  <div class="bg-white rounded-2xl p-4 shadow-sm mt-4">
+    <h2 class="text-sm font-bold text-red-700 mb-3">
+      ⚠️ CANCELLED TODAY ({{ cancelled_today|length }})
+    </h2>
+    <div class="grid md:grid-cols-3 gap-3">
+      {% for req in cancelled_today %}
+        <div class="border border-red-200 bg-red-50 rounded-xl p-3 opacity-70">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-bold">Room {{ req.room.room_number }}</span>
+            <span class="text-xs text-slate-500">
+              {{ req.cancelled_at|date:"H:i" }}
+            </span>
+          </div>
+          <div class="text-xs text-slate-600 mb-1">
+            {{ req.stay_session.guest_name }}
+          </div>
+          <ul class="text-xs line-through text-slate-400 mb-1">
+            {% for item in req.items %}
+              <li>{{ item.name }} × {{ item.qty }}</li>
+            {% endfor %}
+          </ul>
+          {% if req.cancel_reason %}
+            <div class="text-xs text-red-600 italic">{{ req.cancel_reason }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

@@ -1,36 +1,212 @@
+
 {% extends "staff/base_staff.html" %}
 {% block title %}Print QR — Room {{ room.room_number }}{% endblock %}
 {% block content %}
 
-<div class="no-print mb-6">
-  <a href="{% url 'reception_qr_codes' %}" class="text-slate-500 text-sm">← Back to all QR codes</a>
-  <div class="flex justify-between items-center mt-2">
-    <h1 class="text-2xl font-bold">Print QR — Room {{ room.room_number }}</h1>
-    <button onclick="window.print()"
-            class="btn-brand px-5 py-2 rounded-lg font-semibold">
-      🖨️ Print This Card
-    </button>
-  </div>
-</div>
+<style>
+    @media screen {
+        .qr-card {
+            box-shadow: 0 15px 45px rgba(15, 23, 42, 0.07);
+        }
+    }
 
-<div class="qr-card bg-white rounded-2xl p-10 shadow-sm border flex flex-col items-center text-center mx-auto"
-     style="max-width: 480px;">
+    @media print {
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
 
-  <div class="text-xs uppercase tracking-wide text-slate-500 font-semibold">
-    {{ hotel.name }}
-  </div>
-  <div class="text-4xl font-bold mt-2 mb-6">Room {{ room.room_number }}</div>
+        body {
+            background: white !important;
+        }
 
-  <img src="data:image/svg+xml;base64,{{ qr_svg_b64 }}"
-       alt="QR for Room {{ room.room_number }}"
-       class="w-72 h-72">
+        body * {
+            visibility: hidden;
+        }
 
-  <div class="mt-6 text-lg font-semibold text-slate-700">
-    📱 Scan to order food &amp; drinks
-  </div>
-  <div class="text-xs text-slate-500 mt-2 break-all">
-    {{ url }}
-  </div>
+        .qr-card,
+        .qr-card * {
+            visibility: visible;
+        }
+
+        .qr-card {
+            position: absolute !important;
+            left: 50% !important;
+            top: 35mm !important;
+            transform: translateX(-50%);
+            width: 100% !important;
+            max-width: 480px !important;
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+            margin: 0 !important;
+            padding: 40px !important;
+            page-break-inside: avoid;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+
+
+<div class="space-y-6">
+
+    <!-- Page Header -->
+    <div class="no-print">
+
+        <a href="{% url 'reception_qr_codes' %}"
+           class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600 transition">
+            <span>←</span>
+            Back to all QR codes
+        </a>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-600">
+                        Room Management
+                    </span>
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">
+                    Print Room QR Code
+                </h1>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    Generate a printable QR card for your guest room.
+                </p>
+            </div>
+
+            <button onclick="window.print()"
+                    type="button"
+                    class="btn-brand inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm shadow-sm hover:shadow-md transition">
+                <span>🖨️</span>
+                Print This Card
+            </button>
+
+        </div>
+    </div>
+
+
+    <!-- Print Instructions -->
+    <div class="no-print bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
+
+        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-xl shrink-0">
+            💡
+        </div>
+
+        <div>
+            <h3 class="text-sm font-bold text-blue-900">
+                Printing Instructions
+            </h3>
+
+            <p class="text-xs text-blue-800 mt-1 leading-relaxed">
+                Print this card and place it somewhere visible inside the guest room.
+                Guests can scan the QR code with their phones to access food and drink ordering.
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- QR Card Preview -->
+    <div class="flex justify-center py-4 sm:py-8">
+
+        <div class="qr-card relative w-full max-w-md bg-white rounded-3xl border border-slate-200 overflow-hidden">
+
+            <!-- Decorative Top Accent -->
+            <div class="h-2 bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-500"></div>
+
+            <div class="p-7 sm:p-10 flex flex-col items-center text-center">
+
+                <!-- Hotel Branding -->
+                <div class="mb-7">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 flex items-center justify-center text-2xl mb-3">
+                        🏨
+                    </div>
+
+                    <p class="text-xs uppercase tracking-[0.2em] text-slate-500 font-bold">
+                        {{ hotel.name }}
+                    </p>
+
+                    <div class="w-12 h-0.5 bg-blue-500 rounded-full mx-auto mt-3"></div>
+                </div>
+
+
+                <!-- Room Number -->
+                <div class="mb-6">
+                    <p class="text-xs uppercase tracking-widest text-slate-400 font-bold">
+                        Guest Room
+                    </p>
+
+                    <h2 class="text-4xl sm:text-5xl font-extrabold text-slate-800 mt-2">
+                        {{ room.room_number }}
+                    </h2>
+
+                    <p class="text-sm text-slate-500 font-medium mt-1">
+                        Scan &amp; Enjoy
+                    </p>
+                </div>
+
+
+                <!-- QR Code -->
+                <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
+
+                    <img src="data:image/svg+xml;base64,{{ qr_svg_b64 }}"
+                         alt="QR for Room {{ room.room_number }}"
+                         class="w-64 h-64 sm:w-72 sm:h-72 object-contain">
+
+                </div>
+
+
+                <!-- Guest Instructions -->
+                <div class="mt-7 space-y-2">
+
+                    <div class="flex items-center justify-center gap-2 text-slate-800">
+                        <span class="text-xl">📱</span>
+
+                        <h3 class="text-lg font-bold">
+                            Scan to Order
+                        </h3>
+                    </div>
+
+                    <p class="text-sm text-slate-500 leading-relaxed max-w-xs mx-auto">
+                        Enjoy convenient in-room service.
+                        Scan this QR code to order delicious food and refreshing drinks.
+                    </p>
+
+                </div>
+
+
+                <!-- QR URL -->
+                <div class="w-full mt-7 pt-5 border-t border-slate-100">
+
+                    <p class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-2">
+                        Room Ordering Link
+                    </p>
+
+                    <p class="text-xs text-slate-500 break-all leading-relaxed">
+                        {{ url }}
+                    </p>
+
+                </div>
+
+
+                <!-- Footer -->
+                <div class="mt-7">
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-semibold">
+                        We appreciate your stay
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
 
 {% endblock %}

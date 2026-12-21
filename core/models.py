@@ -18,7 +18,13 @@ class Hotel(models.Model):
 
     def __str__(self):
         return self.name
+    
+    
 
+def generate_room_alias():
+    # Uses uuid — unique across the DB, so Django can backfill existing rows
+    # without needing the manual 3-step migration.
+    return f"q-{uuid.uuid4().hex[:10]}"
 
 class Room(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -26,6 +32,7 @@ class Room(models.Model):
     room_number = models.CharField(max_length=20)
     floor = models.CharField(max_length=20, blank=True)
     qr_token = models.CharField(max_length=32, unique=True, default=generate_room_token)
+    qr_alias = models.CharField(max_length=40, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -60,10 +67,41 @@ class StaySession(models.Model):
         )
         self.total_billed = total
         self.save(update_fields=["total_billed"])
+        
+    @property
+    def total_paid(self):
+        return self.payments.aggregate(models.Sum("amount"))["amount__sum"] or 0
+
+    @property
+    def balance_due(self):
+        return self.total_billed - self.total_paid    
 
     def __str__(self):
         return f"Room {self.room.room_number} - {self.guest_name}"
 
+class Payment(models.Model):
+    METHOD_CHOICES = [
+        ("cash", "Cash"),
+        ("pos", "POS"),
+        ("transfer", "Bank Transfer"),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    stay_session = models.ForeignKey(
+        StaySession, on_delete=models.CASCADE, related_name="payments"
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default="cash")
+    note = models.CharField(max_length=200, blank=True)
+    recorded_by = models.ForeignKey(
+        "auth.User", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.stay_session.guest_name} - {self.amount} ({self.get_method_display()})"
 
 class MenuItem(models.Model):
     SECTION_CHOICES = [
@@ -85,3 +123,23 @@ class MenuItem(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.price})"
+    
+    
+class Category(models.Model):
+    SECTION_CHOICES = [
+        ("food", "Food"),
+        ("drinks", "Drinks"),
+        ("services", "Room Requests"),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="categories")
+    name = models.CharField(max_length=50)
+    section = models.CharField(max_length=10, choices=SECTION_CHOICES, default="food")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        unique_together = ("hotel", "name")
+
+    def __str__(self):
+        return f"{self.name} ({self.section})"    

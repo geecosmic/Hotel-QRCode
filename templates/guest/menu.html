@@ -1,139 +1,452 @@
 {% extends "guest/base_guest.html" %}
 {% block content %}
 
-<div class="flex items-center gap-2">
-  <a href="{% url 'guest_food' hotel.slug room.qr_token %}?scan=1"
-     class="text-xs px-3 py-1 rounded-full {% if section == 'food' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
-    🍽️ Food
-  </a>
-  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}?scan=1"
-     class="text-xs px-3 py-1 rounded-full {% if section == 'drinks' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
-    🍺 Drinks
-  </a>
-  <a href="{% url 'guest_requests' hotel.slug room.qr_token %}?scan=1"
-     class="text-xs px-3 py-1 rounded-full {% if section == 'services' %}bg-slate-900 text-white{% else %}bg-slate-200{% endif %}">
-    🛎️ Requests
-  </a>
-</div>
+<div class="min-h-screen bg-slate-50">
 
-<h1 class="px-4 mt-2 text-2xl font-bold">
-  {% if section == 'drinks' %}Drinks
-  {% elif section == 'services' %}Room Requests
-  {% else %}Food{% endif %}
-</h1>
+  <!-- Page Header -->
+  <header class="bg-white px-5 pt-5 pb-5 border-b border-slate-100">
 
-{% if messages %}
-  <div class="px-4 mt-2">
-    {% for m in messages %}
-      <div class="rounded-lg p-3 text-sm mb-2
-                  {% if m.tags == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
-        {{ m }}
-      </div>
-    {% endfor %}
+    <div class="flex items-center justify-between">
+
+      <a href="{% url 'guest_hub' hotel.slug room.qr_token %}"
+         class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition">
+        <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-lg">
+          ←
+        </span>
+        Home
+      </a>
+
+      <span class="bg-brand-light text-brand px-3 py-1.5 rounded-full text-xs font-bold">
+        Room {{ room.room_number }}
+      </span>
+
+    </div>
+
+    <div class="mt-6">
+
+      <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-semibold">
+        Room Service
+      </p>
+
+      <h1 id="menu-heading" class="text-3xl font-semibold text-slate-900 mt-1">
+        {% if section == 'drinks' %}
+          Drinks
+        {% elif section == 'services' %}
+          Room Requests
+        {% else %}
+          Food Menu
+        {% endif %}
+      </h1>
+
+      <p id="menu-subheading" class="text-sm text-slate-500 mt-2">
+        {% if section == 'services' %}
+          Let us take care of your needs.
+        {% else %}
+          Enjoy the comfort of ordering directly to your room.
+        {% endif %}
+      </p>
+
+    </div>
+
+  </header>
+
+
+  <!-- Menu Navigation (HTMX — no full page reload) -->
+  <div class="bg-white px-4 py-4 border-b border-slate-100">
+
+    <div class="grid grid-cols-3 gap-2">
+
+      <a data-menu-tab="food"
+         hx-get="{% url 'guest_food' hotel.slug room.qr_token %}?partial=1"
+         hx-target="#menu-section"
+         hx-swap="innerHTML"
+         class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
+                {% if section == 'food' %}
+                  bg-brand-light text-brand border border-brand
+                {% else %}
+                  bg-slate-50 text-slate-500 border border-transparent hover:bg-slate-100
+                {% endif %}">
+
+        <span class="text-2xl">🍽️</span>
+        Food
+
+      </a>
+
+
+      <a data-menu-tab="drinks"
+         hx-get="{% url 'guest_drinks' hotel.slug room.qr_token %}?partial=1"
+         hx-target="#menu-section"
+         hx-swap="innerHTML"
+         class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
+                {% if section == 'drinks' %}
+                  bg-brand-light text-brand border border-brand
+                {% else %}
+                  bg-slate-50 text-slate-500 border border-transparent hover:bg-slate-100
+                {% endif %}">
+
+        <span class="text-2xl">🥤</span>
+        Drinks
+
+      </a>
+
+
+      <a data-menu-tab="services"
+         hx-get="{% url 'guest_requests' hotel.slug room.qr_token %}?partial=1"
+         hx-target="#menu-section"
+         hx-swap="innerHTML"
+         class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
+                {% if section == 'services' %}
+                  bg-brand-light text-brand border border-brand
+                {% else %}
+                  bg-slate-50 text-slate-500 border border-transparent hover:bg-slate-100
+                {% endif %}">
+
+        <span class="text-2xl">🛎️</span>
+        Requests
+
+      </a>
+
+    </div>
+
   </div>
-{% endif %}
 
-<div x-data="cart()" x-cloak class="pb-28">
 
-  {% for category, items in grouped_menu.items %}
-    <div class="px-4 mt-6">
-      <h2 class="text-xs uppercase tracking-wide text-slate-400 font-semibold mb-2">{{ category }}</h2>
+  <!-- Messages -->
+  {% if messages %}
+    <div class="px-4 mt-4 space-y-2">
 
-      {% for item in items %}
-        <div class="flex items-center justify-between bg-white rounded-xl p-3 mb-2 shadow-sm">
-          <div>
-            <p class="font-medium">{{ item.name }}</p>
-            {% if item.description %}
-              <p class="text-xs text-slate-500">{{ item.description }}</p>
-            {% endif %}
-            <p class="text-sm text-slate-600 mt-1">{{ hotel.currency_symbol }}{{ item.price }}</p>
-          </div>
-          <button type="button"
-                  @click="add('{{ item.id }}', '{{ item.name|escapejs }}', {{ item.price }})"
-                  class="btn-brand px-4 py-2 rounded-lg text-sm font-semibold">
-            + Add
-          </button>
+      {% for m in messages %}
+
+        <div class="rounded-2xl p-4 text-sm font-medium border
+                    {% if m.tags == 'error' %}
+                      bg-red-50 text-red-700 border-red-100
+                    {% else %}
+                      bg-emerald-50 text-emerald-700 border-emerald-100
+                    {% endif %}">
+
+          {{ m }}
+
         </div>
+
       {% endfor %}
+
     </div>
-  {% empty %}
-    <p class="px-4 mt-6 text-slate-500">Nothing in this section right now.</p>
-  {% endfor %}
-
-  <!-- Cart -->
-  <div x-show="cart.length > 0" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50">
-    <button type="button" @click="open = !open"
-            class="w-full flex items-center justify-between px-4 py-3 bg-slate-900 text-white rounded-t-2xl shadow-2xl">
-      <span class="font-semibold">🛒 <span x-text="count()"></span> item(s)</span>
-      <span class="font-bold">{{ hotel.currency_symbol }}<span x-text="total()"></span></span>
-      <span class="text-xs" x-text="open ? 'Close ▼' : 'View cart ▲'"></span>
-    </button>
-
-    <div x-show="open" x-transition
-         class="bg-white border-t p-4 rounded-t-2xl max-h-[70vh] overflow-y-auto">
-      <template x-for="item in cart" :key="item.id">
-        <div class="flex items-center justify-between py-2 border-b last:border-b-0">
-          <div class="text-sm">
-            <span x-text="item.name"></span>
-            <span class="text-slate-400" x-text="'× ' + item.qty"></span>
-          </div>
-          <div class="flex items-center gap-1">
-            <button type="button" @click="dec(item.id)"
-                    class="w-7 h-7 rounded-full bg-slate-100 font-bold">−</button>
-            <button type="button" @click="inc(item.id)"
-                    class="w-7 h-7 rounded-full bg-slate-100 font-bold">+</button>
-            <button type="button" @click="remove(item.id)"
-                    class="ml-2 text-xs text-red-500">Delete</button>
-          </div>
-        </div>
-      </template>
-
-      <form method="post" action="{% url 'guest_menu' hotel.slug room.qr_token %}?scan=1" class="mt-3">
-        {% csrf_token %}
-        <input type="hidden" name="items_json" :value="JSON.stringify(cart)">
-        <textarea name="special_instructions" rows="2"
-                  placeholder="Special instructions (optional)"
-                  class="w-full border rounded-lg p-2 text-sm mb-2"></textarea>
-        <button type="submit"
-        class="btn-brand w-full py-3 rounded-xl font-bold text-lg">
-  {% if section == 'services' %}
-    Send Request
-  {% else %}
-    Place Order — {{ hotel.currency_symbol }}<span x-text="total()"></span>
   {% endif %}
-</button>
-      </form>
+
+
+  <!-- Menu Content -->
+  <div x-data="cart()" class="pb-32">
+
+    <!-- Swapped dynamically by HTMX -->
+    <div id="menu-section">
+      {% include "guest/partials/menu_items.html" %}
     </div>
+
+
+    <!-- Floating Cart -->
+    <div x-show="cart.length > 0"
+         x-transition
+         class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50 px-3 pb-3">
+
+      <div class="rounded-3xl overflow-hidden shadow-2xl border border-slate-200 bg-white">
+
+        <!-- Cart Toggle -->
+        <button type="button"
+                @click="open = !open"
+                class="w-full flex items-center justify-between gap-3 px-4 py-4 text-white"
+                style="background: linear-gradient(135deg, var(--brand-color), var(--brand-color-dark));">
+
+          <div class="flex items-center gap-3">
+
+            <div class="relative w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+
+              <span class="text-xl">🛒</span>
+
+              <span class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-white text-brand text-xs font-bold flex items-center justify-center"
+                    x-text="count()">
+              </span>
+
+            </div>
+
+            <div class="text-left">
+
+              <p class="font-bold text-sm">
+                Your Cart
+              </p>
+
+              <p class="text-xs text-white/70"
+                 x-text="count() + ' item(s)'">
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="text-right">
+
+            <p class="text-xs text-white/70">
+              Total
+            </p>
+
+            <p class="font-bold text-lg">
+              {{ hotel.currency_symbol }}<span x-text="total()"></span>
+            </p>
+
+          </div>
+
+        </button>
+
+
+        <!-- Expanded Cart -->
+        <div x-show="open"
+             x-transition
+             class="bg-white">
+
+          <div class="p-4 max-h-[55vh] overflow-y-auto">
+
+            <!-- Cart Title -->
+            <div class="flex items-center justify-between mb-4">
+
+              <h3 class="text-lg font-bold text-slate-800">
+                Order Summary
+              </h3>
+
+              <button type="button"
+                      @click="open = false"
+                      class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                ✕
+              </button>
+
+            </div>
+
+
+            <!-- Cart Items -->
+            <template x-for="item in cart" :key="item.id">
+
+              <div class="flex items-center justify-between gap-3 py-3 border-b border-slate-100">
+
+                <div class="flex-1 min-w-0">
+
+                  <p class="text-sm font-semibold text-slate-800 break-words"
+                     x-text="item.name">
+                  </p>
+
+                  <p class="text-xs text-slate-500 mt-1">
+                    {{ hotel.currency_symbol }}<span x-text="Number(item.price).toLocaleString()"></span>
+                    × <span x-text="item.qty"></span>
+                  </p>
+
+                </div>
+
+
+                <!-- Quantity Controls -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+
+                  <button type="button"
+                          @click="dec(item.id)"
+                          class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-bold text-lg flex items-center justify-center active:scale-95 transition">
+                    −
+                  </button>
+
+                  <span class="text-sm font-bold w-5 text-center"
+                        x-text="item.qty">
+                  </span>
+
+                  <button type="button"
+                          @click="inc(item.id)"
+                          class="w-9 h-9 rounded-xl bg-brand-light text-brand font-bold text-lg flex items-center justify-center active:scale-95 transition">
+                    +
+                  </button>
+
+                  <button type="button"
+                          @click="remove(item.id)"
+                          class="w-9 h-9 rounded-xl bg-red-50 text-red-500 flex items-center justify-center active:scale-95 transition">
+                    <span class="text-sm">🗑️</span>
+                  </button>
+
+                </div>
+
+              </div>
+
+            </template>
+
+
+            <!-- Cart Total -->
+            <div class="flex items-center justify-between mt-4 py-3">
+
+              <p class="text-sm font-semibold text-slate-500">
+                Order Total
+              </p>
+
+              <p class="text-xl font-bold text-slate-900">
+                {{ hotel.currency_symbol }}<span x-text="total()"></span>
+              </p>
+
+            </div>
+
+
+            <!-- Special Instructions -->
+            <form method="post"
+                  action="{% url 'guest_menu' hotel.slug room.qr_token %}"
+                  class="mt-2">
+
+              {% csrf_token %}
+
+              <input type="hidden"
+                     name="items_json"
+                     :value="JSON.stringify(cart)">
+
+
+              <label class="block text-xs font-bold text-slate-600 mb-2">
+                Special Instructions
+                <span class="font-normal text-slate-400">(Optional)</span>
+              </label>
+
+              <textarea name="special_instructions"
+                        rows="3"
+                        placeholder="E.g. No onions, extra sauce, please..."
+                        class="w-full border border-slate-200 rounded-2xl p-3 text-sm bg-slate-50 resize-none focus:bg-white transition">
+              </textarea>
+
+
+              <!-- Submit Order -->
+              <button type="submit"
+                      class="btn-brand w-full min-h-[52px] py-3 rounded-2xl font-bold text-base mt-3
+                             flex items-center justify-center gap-2 active:scale-[0.98] transition">
+
+                <span id="submit-label">
+                  {% if section == 'services' %}
+                    🛎️ Send Request
+                  {% else %}
+                    ✓ Place Order — {{ hotel.currency_symbol }}<span x-text="total()"></span>
+                  {% endif %}
+                </span>
+
+              </button>
+
+            </form>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
   </div>
+
 </div>
 
+
+<!-- Alpine.js -->
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
 <script>
   function cart() {
     const saved = JSON.parse(sessionStorage.getItem("guestCart") || "[]");
+
     return {
       cart: saved,
       open: false,
+
       add(id, name, price) {
         const found = this.cart.find(i => i.id === id);
-        if (found) found.qty++;
-        else this.cart.push({ id: id, name: name, price: Number(price), qty: 1 });
+
+        if (found) {
+          found.qty++;
+        } else {
+          this.cart.push({
+            id: id,
+            name: name,
+            price: Number(price),
+            qty: 1
+          });
+        }
+
         this.persist();
+        this.open = false;
       },
-      inc(id) { const f = this.cart.find(i => i.id === id); if (f) { f.qty++; this.persist(); } },
+
+      inc(id) {
+        const f = this.cart.find(i => i.id === id);
+
+        if (f) {
+          f.qty++;
+          this.persist();
+        }
+      },
+
       dec(id) {
         const f = this.cart.find(i => i.id === id);
+
         if (!f) return;
-        if (f.qty > 1) f.qty--;
-        else this.cart = this.cart.filter(i => i.id !== id);
+
+        if (f.qty > 1) {
+          f.qty--;
+        } else {
+          this.cart = this.cart.filter(i => i.id !== id);
+        }
+
         this.persist();
       },
-      remove(id) { this.cart = this.cart.filter(i => i.id !== id); this.persist(); },
-      persist() { sessionStorage.setItem("guestCart", JSON.stringify(this.cart)); },
-      count() { return this.cart.reduce((s, i) => s + i.qty, 0); },
-      total() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString(); },
+
+      remove(id) {
+        this.cart = this.cart.filter(i => i.id !== id);
+        this.persist();
+      },
+
+      persist() {
+        sessionStorage.setItem("guestCart", JSON.stringify(this.cart));
+      },
+
+      count() {
+        return this.cart.reduce((s, i) => s + i.qty, 0);
+      },
+
+      total() {
+        return this.cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString();
+      }
     }
   }
 </script>
+
+<script>
+  // Keep the active navigation tab in sync with the content HTMX loads.
+  document.body.addEventListener('htmx:afterSwap', (event) => {
+    if (!event.target || event.target.id !== 'menu-section') return;
+
+    const trigger = event.detail?.requestConfig?.elt;
+    const activeTab = trigger?.closest('[data-menu-tab]');
+    if (!activeTab) return;
+
+    const activeSection = activeTab.dataset.menuTab;
+    const tabs = document.querySelectorAll('[data-menu-tab]');
+
+    tabs.forEach((tab) => {
+      const isActive = tab.dataset.menuTab === activeSection;
+
+      tab.classList.remove(
+        'bg-brand-light', 'text-brand', 'border-brand',
+        'bg-slate-50', 'text-slate-500', 'border-transparent'
+      );
+
+      if (isActive) {
+        tab.classList.add('bg-brand-light', 'text-brand', 'border', 'border-brand');
+        tab.setAttribute('aria-current', 'page');
+      } else {
+        tab.classList.add('bg-slate-50', 'text-slate-500', 'border', 'border-transparent');
+        tab.removeAttribute('aria-current');
+      }
+    });
+  });
+</script>
+
+<style>
+  [x-cloak] {
+    display: none !important;
+  }
+</style>
 
 {% endblock %}

@@ -1,53 +1,244 @@
+
 {% extends "guest/base_guest.html" %}
 {% block content %}
 
-<!-- Top bar -->
-<div class="flex items-center justify-between px-4 pt-4">
-  <span class="font-bold text-lg">{{ hotel.name }}</span>
-  <span class="text-xs px-3 py-1 rounded-full bg-slate-200">
-    Room {{ room.room_number }}
-  </span>
+<!-- Main Guest Home -->
+<div class="min-h-screen bg-slate-50">
+
+  <!-- Header -->
+  <header class="px-5 pt-6 pb-5 bg-white border-b border-slate-100">
+
+    <div class="flex items-center justify-between">
+
+      <div>
+        <p class="text-xs uppercase tracking-[0.18em] text-slate-400 font-semibold">
+          Welcome to
+        </p>
+        <h2 class="text-xl font-bold text-slate-900 mt-1">
+          {{ hotel.name }}
+        </h2>
+      </div>
+
+      <div class="bg-brand-light text-brand px-4 py-2 rounded-full text-sm font-semibold">
+        Room {{ room.room_number }}
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- Welcome Section -->
+  <section class="px-5 pt-7 pb-5">
+
+    <p class="text-sm text-slate-500 font-medium">
+      Welcome back,
+    </p>
+
+    <h1 class="text-3xl font-semibold text-slate-900 mt-1 leading-tight">
+      {{ stay.guest_name }}
+    </h1>
+
+    <p class="text-sm text-slate-500 mt-2">
+      How may we make your stay more comfortable?
+    </p>
+
+  </section>
+
+
+  <!-- Wi-Fi Card -->
+  <section class="px-5">
+
+    <div class="guest-card p-5 flex items-start gap-4">
+
+      <div class="w-12 h-12 rounded-2xl bg-brand-light flex items-center justify-center flex-shrink-0">
+        <span class="text-2xl">📶</span>
+      </div>
+
+      <div class="flex-1 min-w-0">
+
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+          Complimentary Wi-Fi
+        </p>
+
+        <p class="text-lg font-bold text-slate-800 mt-1 break-words">
+          {{ hotel.wifi_ssid|default:"Ask reception" }}
+        </p>
+
+        {% if hotel.wifi_password %}
+          <div class="mt-2 bg-slate-50 rounded-xl px-3 py-2">
+            <p class="text-xs text-slate-400">Network password</p>
+            <p class="text-sm font-medium text-slate-600 break-words">
+              {{ hotel.wifi_password }}
+            </p>
+          </div>
+        {% endif %}
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- Running Bill -->
+  <section class="px-5 mt-4">
+
+    <a href="{% url 'guest_bill' hotel.slug room.qr_token %}"
+       class="block rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md"
+       style="background: linear-gradient(135deg, var(--brand-color), var(--brand-color-dark));">
+
+      <div class="flex items-center justify-between">
+
+        <div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-white/70 text-xs uppercase tracking-wider font-semibold">
+              Your current room bill
+            </span>
+          </div>
+
+          <p class="text-3xl font-bold mt-2">
+            {{ hotel.currency_symbol }}{{ stay.total_billed }}
+          </p>
+
+          <p class="text-sm text-white/70 mt-2">
+            View your room charges
+          </p>
+
+        </div>
+
+        <div class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center">
+          <span class="text-2xl">🧾</span>
+        </div>
+
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-white/20 flex items-center justify-between">
+        <span class="text-sm font-medium">View detailed bill</span>
+        <span class="text-lg">→</span>
+      </div>
+
+    </a>
+
+  </section>
+
+
+  <!-- Room Services -->
+  <section class="px-5 mt-8">
+
+    <div class="mb-4">
+      <h2 class="text-xl font-bold text-slate-900">
+        Room Services
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-1">
+        Everything you need, just a tap away.
+      </p>
+    </div>
+
+
+    <!-- Service Categories -->
+    <div class="grid grid-cols-2 gap-3">
+
+      <!-- Food -->
+      <a href="{% url 'guest_food' hotel.slug room.qr_token %}"
+         class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98]">
+
+        <div class="w-14 h-14 rounded-2xl bg-orange-50 flex items-center justify-center">
+          <span class="text-3xl">🍽️</span>
+        </div>
+
+        <h3 class="text-lg font-bold text-slate-800 mt-4">
+          Food
+        </h3>
+
+        <p class="text-xs text-slate-500 mt-1">
+          Delicious meals
+        </p>
+
+        <div class="mt-4 text-brand text-sm font-semibold">
+          Explore menu →
+        </div>
+
+      </a>
+
+
+      <!-- Drinks -->
+      <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}"
+         class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98]">
+
+        <div class="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center">
+          <span class="text-3xl">🥤</span>
+        </div>
+
+        <h3 class="text-lg font-bold text-slate-800 mt-4">
+          Drinks
+        </h3>
+
+        <p class="text-xs text-slate-500 mt-1">
+          Refreshments
+        </p>
+
+        <div class="mt-4 text-brand text-sm font-semibold">
+          Browse drinks →
+        </div>
+
+      </a>
+
+
+      <!-- Guest Requests -->
+      <a href="{% url 'guest_requests' hotel.slug room.qr_token %}"
+         class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98] col-span-2">
+
+        <div class="flex items-center justify-between w-full">
+
+          <div class="flex items-center gap-4">
+
+            <div class="w-14 h-14 rounded-2xl bg-purple-50 flex items-center justify-center">
+              <span class="text-3xl">🛎️</span>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-bold text-slate-800">
+                Guest Requests
+              </h3>
+
+              <p class="text-xs text-slate-500 mt-1">
+                Housekeeping, towels & more
+              </p>
+            </div>
+
+          </div>
+
+          <span class="text-brand text-xl">→</span>
+
+        </div>
+
+      </a>
+
+    </div>
+
+  </section>
+
+
+  <!-- Footer -->
+  <footer class="px-5 pt-10 pb-8 text-center">
+
+    <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
+
+    <p class="text-xs text-slate-400">
+      Your comfort is our priority.
+    </p>
+
+    <p class="text-xs text-slate-300 mt-2">
+      {{ hotel.name }}
+    </p>
+
+  </footer>
+
 </div>
 
-<div class="px-4 mt-4">
-  <p class="text-slate-500 text-sm">Welcome back,</p>
-  <h1 class="text-2xl font-bold">{{ stay.guest_name }}</h1>
-</div>
-
-<!-- Wi-Fi card -->
-<div class="mx-4 mt-6 rounded-2xl bg-white p-4 shadow-sm">
-  <p class="text-xs uppercase text-slate-400 mb-1">Wi-Fi</p>
-  <p class="font-medium">{{ hotel.wifi_ssid|default:"Ask reception" }}</p>
-  {% if hotel.wifi_password %}
-    <p class="text-sm text-slate-500">Password: {{ hotel.wifi_password }}</p>
-  {% endif %}
-</div>
-
-<!-- Running bill -->
-<a href="{% url 'guest_bill' hotel.slug room.qr_token %}?scan=1"
-   class="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm flex items-center justify-between hover:shadow-md transition">
-  <div>
-    <p class="text-xs uppercase text-slate-400 mb-1">Current room bill</p>
-    <p class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ stay.total_billed }}</p>
-  </div>
-  <span class="text-slate-400 text-sm">View bill →</span>
-</a>
-
-<!-- Category buttons -->
-<div class="mx-4 mt-6 grid grid-cols-2 gap-3">
-  <a href="{% url 'guest_food' hotel.slug room.qr_token %}?scan=1"
-     class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
-    🍽️ Food
-  </a>
-  <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}?scan=1"
-     class="btn-brand block text-center py-4 rounded-2xl text-lg font-semibold">
-    🍺 Drinks
-  </a>
-  <a href="{% url 'guest_requests' hotel.slug room.qr_token %}?scan=1"
-     class="btn-brand block text-center py-4 rounded-2xl text-base font-semibold">
-    🛎️ Requests
-  </a>
-</div>
 
 <script>
   sessionStorage.removeItem("guestCart");

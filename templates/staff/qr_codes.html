@@ -1,57 +1,244 @@
+
 {% extends "staff/base_staff.html" %}
-{% block title %}QR Codes{% endblock %}
+{% block title %}Room QR Codes{% endblock %}
 {% block content %}
 
-<div class="no-print flex justify-between items-center mb-6 gap-4 flex-wrap">
-  <div>
-    <h1 class="text-2xl font-bold">🖨️ Room QR Codes</h1>
-    <p class="text-sm text-slate-500 mt-1">
-      Print these cards and place one in each room. Guests scan to order.
-    </p>
-  </div>
-  <button onclick="window.print()"
-          class="btn-brand px-5 py-2 rounded-lg font-semibold">
-    🖨️ Print All Cards
-  </button>
+<style>
+    @media print {
+        @page {
+            size: A4;
+            margin: 12mm;
+        }
+
+        body {
+            background: white !important;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .qr-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 15px !important;
+        }
+
+        .qr-card {
+            box-shadow: none !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            padding: 18px !important;
+        }
+
+        .qr-card img {
+            width: 180px !important;
+            height: 180px !important;
+        }
+    }
+</style>
+
+
+<div class="space-y-7">
+
+    <!-- Page Header -->
+    <div class="no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+        <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl shrink-0">
+                🖨️
+            </div>
+
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">
+                    Room QR Codes
+                </h1>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    Manage, print and regenerate QR codes for your guest rooms.
+                </p>
+            </div>
+        </div>
+
+        <button onclick="window.print()"
+                type="button"
+                class="btn-brand inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold shadow-sm hover:shadow-md transition">
+            🖨️ Print All Cards
+        </button>
+
+    </div>
+
+
+    <!-- Information Panel -->
+    <div class="no-print bg-blue-50 border border-blue-100 rounded-2xl p-4 sm:p-5">
+
+        <div class="flex items-start gap-3">
+
+            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-xl shrink-0">
+                💡
+            </div>
+
+            <div>
+                <h3 class="text-sm font-bold text-blue-900">
+                    How Room QR Codes Work
+                </h3>
+
+                <p class="text-xs text-blue-800 mt-1 leading-relaxed">
+                    Print a QR card for each room and place it somewhere accessible to guests.
+                    Guests can scan the code using their phones to order food and drinks.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- QR Cards -->
+    {% if not cards %}
+
+        <!-- Empty State -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-16 text-center">
+
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-slate-50 flex items-center justify-center text-4xl mb-5">
+                📱
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-800">
+                No Room QR Codes Yet
+            </h2>
+
+            <p class="text-sm text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
+                There are no rooms available yet. Add your guest rooms first to generate their individual QR codes.
+            </p>
+
+        </div>
+
+    {% else %}
+
+        <!-- Section Heading -->
+        <div>
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-slate-800">
+                    Generated QR Cards
+                </h2>
+
+                <span class="text-xs font-semibold bg-blue-50 text-blue-700 px-3 py-1.5 rounded-full">
+                    {{ cards|length }} Room{{ cards|length|pluralize }}
+                </span>
+            </div>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Each card contains a unique room ordering QR code.
+            </p>
+        </div>
+
+
+        <div class="qr-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            {% for card in cards %}
+
+                <div class="qr-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+
+                    <!-- Card Accent -->
+                    <div class="h-1.5 bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-500"></div>
+
+                    <div class="p-5 sm:p-6 flex flex-col items-center text-center">
+
+                        <!-- Hotel Branding -->
+                        <div class="mb-4">
+                            <div class="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center text-xl mx-auto mb-2">
+                                🏨
+                            </div>
+
+                            <p class="text-xs uppercase tracking-widest font-bold text-slate-500">
+                                {{ hotel.name }}
+                            </p>
+                        </div>
+
+
+                        <!-- Room Number -->
+                        <div class="mb-4">
+                            <p class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+                                Guest Room
+                            </p>
+
+                            <h3 class="text-3xl font-extrabold text-slate-800 mt-1">
+                                {{ card.room.room_number }}
+                            </h3>
+                        </div>
+
+
+                        <!-- QR Code -->
+                        <div class="bg-white border border-slate-100 rounded-2xl p-3 shadow-sm">
+
+                            <img src="data:image/svg+xml;base64,{{ card.qr_svg_b64 }}"
+                                 alt="QR for Room {{ card.room.room_number }}"
+                                 class="w-52 h-52 object-contain">
+
+                        </div>
+
+
+                        <!-- Guest Instructions -->
+                        <div class="mt-5">
+                            <h4 class="text-sm font-bold text-slate-800">
+                                📱 Scan to Order
+                            </h4>
+
+                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                                Scan this code to order food and drinks.
+                            </p>
+                        </div>
+
+
+                        <!-- URL -->
+                        <div class="w-full mt-4 pt-3 border-t border-slate-100">
+                            <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">
+                                Ordering Link
+                            </p>
+
+                            <p class="text-[11px] text-slate-500 break-all leading-relaxed">
+                                {{ card.url }}
+                            </p>
+                        </div>
+
+
+                        <!-- Actions -->
+                        <div class="no-print w-full mt-5 pt-4 border-t border-slate-100 space-y-3">
+
+                            <a href="{% url 'reception_qr_single' card.room.id %}"
+                               class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 text-sm font-semibold hover:bg-blue-100 transition">
+                                🖨️ Print This Card
+                            </a>
+
+
+                            <form method="post"
+                                  action="{% url 'staff_rooms_regenerate_qr' card.room.id %}"
+                                  onsubmit="return confirm('Regenerate QR for Room {{ card.room.room_number|escapejs }}? Old QR will stop working.');">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-amber-200 text-amber-700 text-sm font-semibold hover:bg-amber-50 transition">
+                                    🔄 Regenerate QR Code
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
 </div>
-
-{% if not cards %}
-  <p class="text-slate-500">No rooms yet. Add rooms first.</p>
-{% else %}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-    {% for card in cards %}
-      <div class="qr-card bg-white rounded-2xl p-6 shadow-sm flex flex-col items-center text-center border">
-        <div class="text-xs uppercase tracking-wide text-slate-500 font-semibold">
-          {{ hotel.name }}
-        </div>
-        <div class="text-3xl font-bold mt-1 mb-4">Room {{ card.room.room_number }}</div>
-
-        <img src="data:image/svg+xml;base64,{{ card.qr_svg_b64 }}"
-             alt="QR for Room {{ card.room.room_number }}"
-             class="w-56 h-56">
-
-        <div class="mt-4 text-base font-semibold text-slate-700">
-          📱 Scan to order food &amp; drinks
-        </div>
-        <div class="text-xs text-slate-500 mt-2 break-all">
-          {{ card.url }}
-        </div>
-
-        <!-- Per-card actions (hidden on print) -->
-        <a href="{% url 'reception_qr_single' card.room.id %}"
-           class="no-print mt-4 px-4 py-2 rounded-lg border text-sm hover:bg-slate-50">
-          🖨️ Print this card
-        </a>
-
-        <form method="post" action="{% url 'staff_rooms_regenerate_qr' card.room.id %}"
-              class="no-print mt-2"
-              onsubmit="return confirm('Regenerate QR for Room {{ card.room.room_number|escapejs }}? Old QR will stop working.');">
-          {% csrf_token %}
-          <button class="text-xs text-amber-700 underline">🔄 Regenerate QR</button>
-        </form>
-      </div>
-    {% endfor %}
-  </div>
-{% endif %}
 
 {% endblock %}

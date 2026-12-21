@@ -1,19 +1,151 @@
+
 {% load static %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="{{ hotel.primary_color|default:'#0F172A' }}">
+  <meta name="description" content="Hotel guest room service portal">
+
   <title>{% block title %}{{ hotel.name }}{% endblock %}</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+ 
   <style>
-    :root { --brand-color: {{ hotel.primary_color|default:"#0F172A" }}; }
-    .btn-brand { background: var(--brand-color); color: white; }
+    :root {
+      --brand-color: {{ hotel.primary_color|default:"#0F172A" }};
+      --brand-color-light: color-mix(in srgb, var(--brand-color) 8%, white);
+      --brand-color-dark: color-mix(in srgb, var(--brand-color) 85%, black);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #F5F6F8;
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .btn-brand {
+      background: var(--brand-color);
+      color: white;
+      transition: all 0.2s ease;
+    }
+
+    .btn-brand:hover {
+      background: var(--brand-color-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .btn-brand:active {
+      transform: scale(0.98);
+    }
+
+    .text-brand {
+      color: var(--brand-color);
+    }
+
+    .bg-brand-light {
+      background: var(--brand-color-light);
+    }
+
+    .border-brand {
+      border-color: var(--brand-color);
+    }
+
+    .guest-card {
+      background: white;
+      border: 1px solid #E8EBF0;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.025);
+    }
+
+    input, select, textarea {
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--brand-color) !important;
+      box-shadow: 0 0 0 3px var(--brand-color-light);
+    }
+
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* HTMX loading indicator */
+    .htmx-indicator {
+      opacity: 0;
+      transition: opacity 200ms ease-in;
+    }
+
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator {
+      opacity: 1;
+    }
+
+    /* Smooth page experience */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Mobile-friendly scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 10px;
+    }
   </style>
+
+  {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-slate-50 text-slate-900">
-  <div class="max-w-md mx-auto min-h-screen pb-24">
+
+<body class="min-h-screen">
+
+  <div class="max-w-md mx-auto min-h-screen bg-white shadow-sm relative pb-24">
+
     {% block content %}{% endblock %}
+
   </div>
+
+  
+
+  {% block extra_scripts %}{% endblock %}
+
 </body>
 </html>

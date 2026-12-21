@@ -1,8 +1,4 @@
-from django.urls import path
-from . import views
-
-
-
+from django.contrib.auth import views as auth_views
 from django.urls import path
 from . import views
 
@@ -17,6 +13,7 @@ urlpatterns = [
     path("h/<slug:hotel_slug>/r/<str:qr_token>/tracker/", views.guest_tracker_partial, name="guest_tracker_partial"),
 
     # Staff / reception
+    path("", views.reception_grid_view, name="home_reception"),
     path("reception/", views.reception_grid_view, name="reception_grid"),
     path("reception/rooms/<uuid:room_id>/checkin/", views.room_checkin_view, name="room_checkin"),
     path("reception/stays/<uuid:stay_id>/folio/", views.stay_folio_view, name="stay_folio"),
@@ -45,47 +42,51 @@ urlpatterns = [
     path("reception/rooms/manage/<uuid:room_id>/delete/", views.staff_rooms_delete, name="staff_rooms_delete"),
     path("reception/rooms/manage/<uuid:room_id>/regenerate-qr/", views.staff_rooms_regenerate_qr, name="staff_rooms_regenerate_qr"),
     path("reception/qr-codes/<uuid:room_id>/", views.reception_qr_single_view, name="reception_qr_single"),
+    
+    
+        # Staff accounts
+    path("reception/staff/", views.staff_users_list, name="staff_users_list"),
+    path("reception/staff/add/", views.staff_users_add, name="staff_users_add"),
+    path("reception/staff/<int:user_id>/delete/", views.staff_users_delete, name="staff_users_delete"),
 
     # Staff QR codes (stub, replaced in Part 14)
     path("reception/qr-codes/", views.reception_qr_codes_view, name="reception_qr_codes"),
     
+    #redirect qr code
+    path("q/<str:alias>/", views.qr_alias_redirect, name="qr_alias_redirect"),
+    path("h/<slug:hotel_slug>/r/<str:qr_token>/verify/", views.guest_verify_view, name="guest_verify"),
+    
+    
+    
+    # Categories management
+    path("reception/categories/", views.staff_categories_list, name="staff_categories_list"),
+    path("reception/categories/add/", views.staff_categories_add, name="staff_categories_add"),
+    path("reception/categories/<uuid:cat_id>/edit/", views.staff_categories_edit, name="staff_categories_edit"),
+    path("reception/categories/<uuid:cat_id>/delete/", views.staff_categories_delete, name="staff_categories_delete"),
+    path("reception/categories/<uuid:cat_id>/move-up/", views.staff_categories_move_up, name="staff_categories_move_up"),
+    path("reception/categories/<uuid:cat_id>/move-down/", views.staff_categories_move_down, name="staff_categories_move_down"),
+    
+    # Payment + History
+    path("reception/stays/<uuid:stay_id>/payment/", views.stay_record_payment, name="stay_record_payment"),
+    path("reception/history/", views.staff_history_view, name="staff_history"),
+    
+        # Guest order cancellation (pending only)
+    path("h/<slug:hotel_slug>/r/<str:qr_token>/orders/<uuid:req_id>/cancel/",
+         views.guest_cancel_order, name="guest_cancel_order"),
+
+    # Staff order cancellation
+    path("reception/orders/<uuid:req_id>/cancel/",
+         views.staff_cancel_order, name="staff_cancel_order"),
+    path("reception/orders/<uuid:req_id>/items/<int:item_index>/cancel/",
+         views.staff_cancel_order_item, name="staff_cancel_order_item"),
+    
+    
+    path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
+    
+    
+    
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+
 ]
-
-
-
-
-
-# urlpatterns = [
-#     # Guest QR portal
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/", views.guest_hub_view, name="guest_hub"),
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/menu/", views.guest_menu_view, name="guest_menu"),
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/", views.guest_bill_view, name="guest_bill"),
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/tracker/", views.guest_tracker_partial, name="guest_tracker_partial"),
-
-#     # Staff / reception
-#     path("reception/", views.reception_grid_view, name="reception_grid"),
-#     path("reception/rooms/<uuid:room_id>/checkin/", views.room_checkin_view, name="room_checkin"),
-#     path("reception/stays/<uuid:stay_id>/folio/", views.stay_folio_view, name="stay_folio"),
-#     path("reception/stays/<uuid:stay_id>/checkout/", views.stay_checkout_view, name="stay_checkout"),
-
-#     # Staff order board
-#     path("reception/orders/", views.staff_orders_board_view, name="staff_orders_board"),
-#     path("reception/orders/poll/", views.staff_orders_poll_partial, name="staff_orders_poll"),
-#     path("reception/orders/<uuid:req_id>/advance/", views.advance_request_status, name="advance_request"),
-
-#     # Staff menu, settings, QR (stubs for now)
-    
-#     path("reception/settings/", views.staff_settings, name="staff_settings"),
-#     path("reception/settings/save/", views.staff_settings_save, name="staff_settings_save"),
-
-#     path("reception/qr-codes/", views.reception_qr_codes_view, name="reception_qr_codes"),
-#     path("reception/menu/", views.staff_menu_list, name="staff_menu_list"),
-#     path("reception/menu/add/", views.staff_menu_add, name="staff_menu_add"),
-#     path("reception/menu/<uuid:item_id>/edit/", views.staff_menu_edit, name="staff_menu_edit"),
-#     path("reception/menu/<uuid:item_id>/toggle/", views.staff_menu_toggle, name="staff_menu_toggle"),
-    
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/food/", views.guest_menu_view, {"section": "food"}, name="guest_food"),
-#     path("h/<slug:hotel_slug>/r/<str:qr_token>/drinks/", views.guest_menu_view, {"section": "drinks"}, name="guest_drinks"),
-# ]
 
 

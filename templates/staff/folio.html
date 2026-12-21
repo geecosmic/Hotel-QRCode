@@ -1,52 +1,604 @@
+django
 {% extends "staff/base_staff.html" %}
 {% block title %}Folio — Room {{ room.room_number }}{% endblock %}
 {% block content %}
 
-<a href="{% url 'reception_grid' %}" class="text-slate-500 text-sm">← Back to rooms</a>
+<div class="max-w-5xl mx-auto">
 
-<div class="mt-4 mb-6">
-  <div class="text-sm uppercase text-slate-500">Room {{ room.room_number }}</div>
-  <h1 class="text-2xl font-bold">{{ stay.guest_name }}</h1>
-  <div class="text-sm text-slate-500">Checked in {{ stay.checked_in_at|date:"Y-m-d H:i" }}</div>
-</div>
+  <!-- Back Navigation -->
+  <a href="{% url 'reception_grid' %}"
+     class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition">
+    <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+      ←
+    </span>
+    Back to rooms
+  </a>
 
-<div class="bg-white rounded-2xl p-6 shadow-sm max-w-3xl">
-  <h2 class="font-bold mb-4">Itemised folio</h2>
 
-  {% if requests %}
-    {% for req in requests %}
-      <div class="border-b last:border-b-0 py-3">
-        <div class="flex justify-between text-xs text-slate-500">
-          <span>{{ req.created_at|date:"Y-m-d H:i" }}</span>
-          <span class="uppercase">{{ req.status }}</span>
+  <!-- Guest Information -->
+  <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 mt-6 mb-6">
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+      <div class="flex items-center gap-4">
+
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl"
+             style="background: var(--brand-light, #eff6ff); color: var(--brand-color, #2563eb);">
+          👤
         </div>
-        {% for item in req.items %}
-          <div class="flex justify-between text-sm mt-1">
-            <span>{{ item.name }} × {{ item.qty }}</span>
-            <span>{{ hotel.currency_symbol }}{{ item.price }}</span>
-          </div>
-        {% endfor %}
-        {% if req.special_instructions %}
-          <div class="text-xs text-slate-500 mt-1 italic">“{{ req.special_instructions }}”</div>
-        {% endif %}
-        <div class="text-right font-semibold mt-2">{{ hotel.currency_symbol }}{{ req.total_amount }}</div>
+
+        <div>
+          <p class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-1">
+            Guest Folio
+          </p>
+
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+            {{ stay.guest_name }}
+          </h1>
+
+          <p class="text-sm text-slate-500 mt-1">
+            Room {{ room.room_number }}
+          </p>
+        </div>
+
       </div>
-    {% endfor %}
 
-    <div class="border-t mt-4 pt-4 flex justify-between text-lg font-bold">
-      <span>Total</span>
-      <span>{{ hotel.currency_symbol }}{{ stay.total_billed }}</span>
+      {% if stay.status == "checked_out" %}
+        <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+          ✓ Checked Out
+        </span>
+      {% else %}
+        <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Active Stay
+        </span>
+      {% endif %}
+
     </div>
-  {% else %}
-    <p class="text-slate-500">No orders yet.</p>
-  {% endif %}
-</div>
 
-<form method="post" action="{% url 'stay_checkout' stay.id %}" class="mt-6 max-w-3xl">
-  {% csrf_token %}
-  <button class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold">
-    Mark Settled &amp; Check Out
-  </button>
-</form>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 pt-5 border-t border-slate-100">
+
+      <div>
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+          Check-in Date
+        </p>
+        <p class="text-sm font-semibold text-slate-700 mt-1">
+          {{ stay.checked_in_at|date:"M d, Y · H:i" }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+          {% if stay.status == "checked_out" %}Check-out Date{% else %}Stay Status{% endif %}
+        </p>
+
+        <p class="text-sm font-semibold text-slate-700 mt-1">
+          {% if stay.status == "checked_out" %}
+            {{ stay.checked_out_at|date:"M d, Y · H:i" }}
+          {% else %}
+            Currently checked in
+          {% endif %}
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Itemised Orders -->
+  <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+
+    <div class="p-5 sm:p-6 border-b border-slate-100">
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center text-lg">
+          🧾
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-900">
+            Itemised Folio
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Complete order and service transaction history.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+
+    <div class="px-5 sm:px-6">
+
+      {% if requests %}
+
+        {% for req in requests %}
+
+          <div class="py-5 border-b border-slate-100 last:border-b-0
+                      {% if req.status == 'cancelled' %}opacity-70{% endif %}">
+
+            <!-- Order Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+
+              <div>
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                  Order Date
+                </p>
+
+                <p class="text-sm font-semibold text-slate-700 mt-1">
+                  {{ req.created_at|date:"M d, Y · H:i" }}
+                </p>
+
+                {% if req.status == "cancelled" and req.cancelled_at %}
+                  <p class="text-xs text-red-500 mt-1">
+                    Cancelled {{ req.cancelled_at|date:"M d, Y · H:i" }}
+                  </p>
+                {% endif %}
+              </div>
+
+
+              <!-- Status -->
+              <span class="inline-flex self-start items-center px-3 py-1.5 rounded-full text-xs font-bold
+                {% if req.status == 'pending' %}
+                  bg-amber-50 text-amber-700
+                {% elif req.status == 'in_progress' %}
+                  bg-blue-50 text-blue-700
+                {% elif req.status == 'completed' %}
+                  bg-emerald-50 text-emerald-700
+                {% else %}
+                  bg-red-50 text-red-600
+                {% endif %}">
+
+                {% if req.status == 'pending' %}
+                  ●
+                {% elif req.status == 'in_progress' %}
+                  ●
+                {% elif req.status == 'completed' %}
+                  ✓
+                {% else %}
+                  ✕
+                {% endif %}
+
+                <span class="ml-1">{{ req.get_status_display }}</span>
+
+              </span>
+
+            </div>
+
+
+            <!-- Order Items -->
+            <div class="bg-slate-50 rounded-2xl p-4">
+
+              {% for item in req.items %}
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2
+                            {% if req.status == 'cancelled' %}line-through text-slate-400{% endif %}">
+
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold
+                              {% if req.status == 'cancelled' %}text-slate-400{% else %}text-slate-700{% endif %}">
+                      {{ item.name }}
+                    </p>
+
+                    <p class="text-xs text-slate-400 mt-1">
+                      Quantity: {{ item.qty }}
+                    </p>
+                  </div>
+
+                  <div class="flex items-center justify-between sm:justify-end gap-3">
+
+                    <span class="text-sm font-bold
+                                 {% if req.status == 'cancelled' %}text-slate-400{% else %}text-slate-800{% endif %}">
+                      {{ hotel.currency_symbol }}{{ item.price }}
+                    </span>
+
+                    {% if req.status in "pending,in_progress" and stay.status == "active" %}
+
+                      <form method="post"
+                            action="{% url 'staff_cancel_order_item' req.id forloop.counter0 %}"
+                            onsubmit="return confirm('Cancel {{ item.name|escapejs }} × {{ item.qty }}?');">
+
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="folio">
+
+                        <button type="submit"
+                                class="text-xs font-semibold text-red-500 hover:text-red-700 hover:underline">
+                          Cancel item
+                        </button>
+
+                      </form>
+
+                    {% endif %}
+
+                  </div>
+
+                </div>
+
+              {% endfor %}
+
+            </div>
+
+
+            <!-- Special Instructions -->
+            {% if req.special_instructions %}
+              <div class="flex items-start gap-2 mt-3 text-xs text-slate-500">
+                <span>📝</span>
+                <p class="italic leading-relaxed">
+                  {{ req.special_instructions }}
+                </p>
+              </div>
+            {% endif %}
+
+
+            <!-- Cancellation Reason -->
+            {% if req.status == "cancelled" and req.cancel_reason %}
+              <div class="mt-3 p-3 rounded-xl bg-red-50 border border-red-100">
+                <p class="text-xs font-semibold text-red-700">
+                  Cancellation Reason
+                </p>
+                <p class="text-xs text-red-600 mt-1">
+                  {{ req.cancel_reason }}
+                </p>
+              </div>
+            {% endif %}
+
+
+            <!-- Order Total -->
+            <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100">
+
+              <span class="text-xs font-semibold text-slate-500">
+                Order Total
+              </span>
+
+              <span class="text-base font-bold
+                           {% if req.status == 'cancelled' %}line-through text-slate-400{% else %}text-slate-900{% endif %}">
+                {{ hotel.currency_symbol }}{{ req.total_amount }}
+              </span>
+
+            </div>
+
+
+            <!-- Cancel Entire Order -->
+            {% if req.status in "pending,in_progress" and stay.status == "active" %}
+
+              <form method="post"
+                    action="{% url 'staff_cancel_order' req.id %}"
+                    class="mt-3 text-right"
+                    onsubmit="return confirm('Cancel this ENTIRE order for Room {{ room.room_number|escapejs }}?');">
+
+                {% csrf_token %}
+                <input type="hidden" name="next" value="folio">
+
+                <button type="submit"
+                        class="text-xs font-semibold text-red-600 hover:text-red-800 hover:underline">
+                  ✕ Cancel Entire Order
+                </button>
+
+              </form>
+
+            {% endif %}
+
+          </div>
+
+        {% endfor %}
+
+      {% else %}
+
+        <div class="py-12 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-3xl mx-auto mb-4">
+            🧾
+          </div>
+
+          <h3 class="font-bold text-slate-700">
+            No Orders Yet
+          </h3>
+
+          <p class="text-sm text-slate-400 mt-1">
+            Orders placed during this stay will appear here.
+          </p>
+        </div>
+
+      {% endif %}
+
+    </div>
+
+  </div>
+
+
+  <!-- Billing Summary -->
+  <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+
+    <div class="p-5 sm:p-6 border-b border-slate-100">
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-lg">
+          💳
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-900">
+            Billing Summary
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Payment overview and outstanding balance.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+
+    <div class="p-5 sm:p-6">
+
+      <!-- Financial Overview -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+          <p class="text-xs font-semibold text-slate-500">
+            Total Charges
+          </p>
+
+          <p class="text-xl font-bold text-slate-900 mt-2">
+            {{ hotel.currency_symbol }}{{ stay.total_billed }}
+          </p>
+        </div>
+
+
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+          <p class="text-xs font-semibold text-emerald-700">
+            Total Paid
+          </p>
+
+          <p class="text-xl font-bold text-emerald-700 mt-2">
+            {{ hotel.currency_symbol }}{{ stay.total_paid }}
+          </p>
+        </div>
+
+
+        <div class="p-4 rounded-2xl
+                    {% if stay.balance_due > 0 %}
+                      bg-red-50 border border-red-100
+                    {% else %}
+                      bg-emerald-50 border border-emerald-100
+                    {% endif %}">
+
+          <p class="text-xs font-semibold
+                    {% if stay.balance_due > 0 %}text-red-700{% else %}text-emerald-700{% endif %}">
+            Balance Due
+          </p>
+
+          <p class="text-xl font-bold mt-2
+                    {% if stay.balance_due > 0 %}text-red-700{% else %}text-emerald-700{% endif %}">
+            {{ hotel.currency_symbol }}{{ stay.balance_due }}
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Payment Recording -->
+      {% if stay.status == "active" %}
+
+        <div class="border-t border-slate-100 pt-6">
+
+          <h3 class="font-bold text-slate-900 mb-1">
+            Record a Payment
+          </h3>
+
+          <p class="text-xs text-slate-400 mb-5">
+            Enter the payment details to update this guest's account.
+          </p>
+
+
+          <form method="post"
+                action="{% url 'stay_record_payment' stay.id %}"
+                class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                x-data="{ method: 'cash' }">
+
+            {% csrf_token %}
+
+            <!-- Amount -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">
+                Payment Amount
+              </label>
+
+              <input
+                name="amount"
+                required
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="Enter amount"
+                class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10"
+              >
+            </div>
+
+
+            <!-- Method -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">
+                Payment Method
+              </label>
+
+              <select
+                name="method"
+                x-model="method"
+                class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10">
+
+                <option value="cash">💵 Cash</option>
+                <option value="pos">💳 POS</option>
+                <option value="transfer">🏦 Bank Transfer</option>
+
+              </select>
+            </div>
+
+
+            <!-- Reference / Note -->
+            <div class="sm:col-span-2">
+
+              <label class="block text-xs font-bold text-slate-600 mb-2">
+                Payment Note / Reference
+                <span class="font-normal text-slate-400">(Optional)</span>
+              </label>
+
+              <input
+                name="note"
+                :placeholder="method === 'cash' ? 'Note (optional)' : method === 'pos' ? 'POS ref / last 4 digits' : 'Sender name / transfer ref'"
+                class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/10"
+              >
+
+              <p class="text-xs text-slate-400 mt-2">
+                For POS and bank transfers, include the transaction reference so the payment can be traced later.
+              </p>
+
+            </div>
+
+
+            <!-- Submit -->
+            <div class="sm:col-span-2">
+              <button type="submit"
+                      class="btn-brand w-full py-3.5 rounded-xl font-bold text-sm shadow-sm hover:opacity-90 transition">
+                ✓ Record Payment
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+
+      {% endif %}
+
+
+      <!-- Payment History -->
+      {% if payments %}
+
+        <div class="border-t border-slate-100 mt-7 pt-6">
+
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
+              📋
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-900">
+                Payment History
+              </h3>
+
+              <p class="text-xs text-slate-400">
+                Recorded transactions for this stay.
+              </p>
+            </div>
+          </div>
+
+
+          <div class="space-y-3">
+
+            {% for p in payments %}
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+
+                <div class="min-w-0">
+
+                  <p class="text-sm font-semibold text-slate-800">
+                    {{ p.get_method_display }}
+                  </p>
+
+                  <p class="text-xs text-slate-400 mt-1">
+                    {{ p.created_at|date:"M d, Y · H:i" }}
+                  </p>
+
+                  <p class="text-xs text-slate-500 mt-1">
+
+                    {% if p.recorded_by %}
+                      Recorded by {{ p.recorded_by.username }}
+                    {% endif %}
+
+                    {% if p.note %}
+                      {% if p.recorded_by %} · {% endif %}
+                      {{ p.note }}
+                    {% endif %}
+
+                  </p>
+
+                </div>
+
+
+                <div class="sm:text-right">
+                  <p class="text-base font-bold text-emerald-700">
+                    +{{ hotel.currency_symbol }}{{ p.amount }}
+                  </p>
+
+                  <span class="text-xs text-emerald-600">
+                    Payment received
+                  </span>
+                </div>
+
+              </div>
+
+            {% endfor %}
+
+          </div>
+
+        </div>
+
+      {% endif %}
+
+    </div>
+
+  </div>
+
+
+  <!-- Checkout -->
+  {% if stay.status == "active" %}
+
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+
+      <div class="flex items-start gap-3 mb-5">
+
+        <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-xl">
+          🏁
+        </div>
+
+        <div>
+          <h2 class="font-bold text-slate-900">
+            Complete Guest Stay
+          </h2>
+
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            Mark this stay as settled and check out the guest once the outstanding balance has been resolved.
+          </p>
+        </div>
+
+      </div>
+
+      <form method="post"
+            action="{% url 'stay_checkout' stay.id %}"
+            onsubmit="return confirm('Are you sure you want to mark this stay as settled and check out the guest?');">
+
+        {% csrf_token %}
+
+        <button type="submit"
+                class="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl font-bold text-sm transition shadow-sm">
+          ✓ Mark Settled &amp; Check Out
+        </button>
+
+      </form>
+
+    </div>
+
+  {% endif %}
+
+
+  <!-- Footer -->
+  <div class="text-center py-5">
+    <p class="text-xs text-slate-400">
+      Guest Folio & Billing · Staff Portal
+    </p>
+  </div>
+
+</div>
 
 {% endblock %}

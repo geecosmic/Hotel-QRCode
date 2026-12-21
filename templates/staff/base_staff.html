@@ -1,3 +1,4 @@
+
 {% load static %}
 <!doctype html>
 <html lang="en">
@@ -5,91 +6,221 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>{% block title %}Staff{% endblock %}</title>
+
+  <title>{% block title %}Staff Dashboard{% endblock %}</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
 
   <style>
-  @media print {
-    .no-print { display: none !important; }
-    nav { display: none !important; }
-    body { background: white !important; }
-    main { padding: 0 !important; max-width: none !important; }
-    .qr-card {
-      break-inside: avoid;
-      page-break-inside: avoid;
-      box-shadow: none !important;
+    [x-cloak] { display: none !important; }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
     }
-  }
-</style>
+
+    .staff-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      transition: all .2s ease;
+      white-space: nowrap;
+    }
+
+    .staff-nav-link:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .staff-nav-link.active {
+      background: var(--brand-light, #eff6ff);
+      color: var(--brand-color, #2563eb);
+      box-shadow: inset 0 0 0 1px var(--brand-color, #2563eb);
+    }
+
+    .staff-main {
+      min-height: calc(100vh - 150px);
+    }
+
+    @media print {
+      .no-print,
+      nav,
+      header {
+        display: none !important;
+      }
+
+      body {
+        background: white !important;
+      }
+
+      main {
+        padding: 0 !important;
+        max-width: none !important;
+      }
+
+      .qr-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-100 min-h-screen"
+
+<body class="bg-slate-50 min-h-screen text-slate-800"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
-  <!-- Top nav -->
-  <nav class="bg-slate-900 text-white shadow">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 no-print">
 
-      <!-- Left: brand + nav links -->
-      <div class="flex items-center gap-1 flex-wrap">
-        <span class="font-bold mr-4">🏨 Staff</span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+
+      <!-- Brand and User -->
+      <div class="flex items-center justify-between py-4 border-b border-slate-100">
+
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl"
+               style="background: var(--brand-light, #eff6ff); color: var(--brand-color, #2563eb);">
+            🏨
+          </div>
+
+          <div>
+            <h1 class="font-bold text-slate-900 text-lg leading-tight">
+              Staff Portal
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">
+              Hotel Management Dashboard
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+
+          <div class="hidden sm:block text-right">
+            <p class="text-sm font-semibold text-slate-800">
+              {{ request.user.get_full_name|default:request.user.username }}
+            </p>
+            <p class="text-xs text-slate-400">
+              Staff Account
+            </p>
+          </div>
+
+          <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-600">
+            {{ request.user.username|first|upper }}
+          </div>
+
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+
+            <button type="submit"
+                    class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition">
+              ↪ Log out
+            </button>
+
+            <button type="submit"
+                    class="sm:hidden w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+              ↪
+            </button>
+          </form>
+
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex items-center gap-1 py-3 overflow-x-auto">
+
+        <a href="{% url 'staff_history' %}"
+           class="staff-nav-link {% if active_tab == 'history' %}active{% endif %}">
+          🕘 History
+        </a>
 
         <a href="{% url 'reception_grid' %}"
-           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
-                  {% if active_tab == 'rooms' %}bg-slate-700 font-semibold{% endif %}">
+           class="staff-nav-link {% if active_tab == 'rooms' %}active{% endif %}">
           🛏️ Rooms
         </a>
 
         <a href="{% url 'staff_orders_board' %}"
-           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
-                  {% if active_tab == 'orders' %}bg-slate-700 font-semibold{% endif %}">
+           class="staff-nav-link {% if active_tab == 'orders' %}active{% endif %}">
           🍳 Orders
         </a>
 
         <a href="{% url 'staff_menu_list' %}"
-           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
-                  {% if active_tab == 'menu' %}bg-slate-700 font-semibold{% endif %}">
+           class="staff-nav-link {% if active_tab == 'menu' %}active{% endif %}">
           🍽️ Menu
         </a>
 
         <a href="{% url 'staff_settings' %}"
-           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
-                  {% if active_tab == 'settings' %}bg-slate-700 font-semibold{% endif %}">
+           class="staff-nav-link {% if active_tab == 'settings' %}active{% endif %}">
           ⚙️ Settings
         </a>
 
         <a href="{% url 'reception_qr_codes' %}"
-           class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
-                  {% if active_tab == 'qr' %}bg-slate-700 font-semibold{% endif %}">
+           class="staff-nav-link {% if active_tab == 'qr' %}active{% endif %}">
           🖨️ QR Codes
         </a>
-      </div>
 
-      <!-- Right: user -->
-      <div class="flex items-center gap-3 text-sm">
-        <span class="text-slate-300">
-          {{ request.user.get_full_name|default:request.user.username }}
-        </span>
-        <a href="{% url 'logout' %}" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600">
-          Log out
+        <a href="{% url 'staff_users_list' %}"
+           class="staff-nav-link {% if active_tab == 'staff' %}active{% endif %}">
+          👤 Staff
         </a>
-      </div>
-    </div>
-  </nav>
 
-  <!-- Main content -->
-  <main class="max-w-7xl mx-auto p-6">
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="staff-main max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Django Messages -->
     {% if messages %}
-      {% for m in messages %}
-        <div class="rounded-lg p-3 mb-3 text-sm
-                    {% if m.tags == 'error' %}bg-red-100 text-red-700
-                    {% else %}bg-green-100 text-green-700{% endif %}">
-          {{ m }}
-        </div>
-      {% endfor %}
+      <div class="space-y-3 mb-6">
+
+        {% for m in messages %}
+
+          <div class="flex items-start gap-3 rounded-2xl p-4 border text-sm font-medium
+                      {% if m.tags == 'error' %}
+                        bg-red-50 text-red-700 border-red-100
+                      {% else %}
+                        bg-emerald-50 text-emerald-700 border-emerald-100
+                      {% endif %}">
+
+            <span class="text-lg">
+              {% if m.tags == 'error' %}⚠️{% else %}✓{% endif %}
+            </span>
+
+            <p class="flex-1">{{ m }}</p>
+
+          </div>
+
+        {% endfor %}
+
+      </div>
     {% endif %}
 
+    <!-- Page Content -->
     {% block content %}{% endblock %}
+
   </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-5 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-center gap-2">
+
+      <p class="text-xs text-slate-400">
+        Hotel Management System
+      </p>
+
+      <p class="text-xs text-slate-400">
+        Staff Portal · All rights reserved
+      </p>
+
+    </div>
+  </footer>
+
 </body>
 </html>

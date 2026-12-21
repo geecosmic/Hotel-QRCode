@@ -1,87 +1,325 @@
+
 {% extends "staff/base_staff.html" %}
 {% block title %}Manage Rooms{% endblock %}
+
 {% block content %}
 
-<div class="flex justify-between items-center mb-6 gap-4 flex-wrap">
+<div class="space-y-6">
+
+  <!-- Page heading -->
   <div>
-    <a href="{% url 'reception_grid' %}" class="text-slate-500 text-sm">← Back to reception grid</a>
-    <h1 class="text-2xl font-bold mt-1">🛏️ Manage Rooms</h1>
-    <p class="text-sm text-slate-500 mt-1">
-      Add or edit rooms. QR codes are generated automatically — print them from the QR Codes page.
-    </p>
-  </div>
-</div>
+    <a href="{% url 'reception_grid' %}"
+       class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600 transition">
+      <span aria-hidden="true">←</span>
+      Back to reception grid
+    </a>
 
-<!-- Add new room -->
-<div class="bg-white rounded-2xl p-5 shadow-sm mb-8 max-w-xl">
-  <h2 class="font-bold mb-3">Add a room</h2>
-  <form method="post" action="{% url 'staff_rooms_add' %}" class="grid grid-cols-3 gap-3">
-    {% csrf_token %}
-    <input name="room_number" required placeholder="Room number (e.g. 101)"
-           class="border rounded px-3 py-2 col-span-2">
-    <input name="floor" placeholder="Floor (optional)"
-           class="border rounded px-3 py-2">
-    <button class="btn-brand col-span-3 py-2 rounded font-semibold">
-      Add room
-    </button>
-  </form>
-</div>
-
-<!-- Room list -->
-<h2 class="font-bold mb-3">Existing rooms ({{ rooms|length }})</h2>
-
-{% if rooms %}
-  <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
-    {% for room in rooms %}
-      <div class="flex items-center justify-between px-4 py-3 border-b last:border-b-0 gap-4
-                  {% if not room.is_active %}opacity-60{% endif %}">
-        <div class="min-w-0">
-          <div class="font-medium">
-            Room {{ room.room_number }}
-            {% if not room.is_active %}
-              <span class="text-xs text-amber-600 font-semibold">· Inactive</span>
-            {% endif %}
-          </div>
-          <div class="text-xs text-slate-500">
-            {% if room.floor %}Floor {{ room.floor }} · {% endif %}
-            {% if room.active_stay %}
-              <span class="text-blue-700 font-semibold">Occupied by {{ room.active_stay.guest_name }}</span>
-            {% else %}
-              <span class="text-green-700">Vacant</span>
-            {% endif %}
-          </div>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+      <div class="flex items-start gap-3">
+        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21V8l9-5 9 5v13"/>
+            <path d="M9 21v-8h6v8"/>
+            <path d="M3 11h18"/>
+          </svg>
         </div>
-        <div class="flex items-center gap-2 shrink-0 flex-wrap">
-          <form method="post" action="{% url 'staff_rooms_regenerate_qr' room.id %}"
-                onsubmit="return confirm('Regenerate QR for Room {{ room.room_number|escapejs }}? Old QR will stop working.');">
-            {% csrf_token %}
-            <button class="px-3 py-1.5 border rounded text-sm text-amber-700 hover:bg-amber-50">
-              🔄 Regenerate QR
-            </button>
-          </form>
-          <a href="{% url 'staff_rooms_edit' room.id %}"
-             class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">Edit</a>
-          <form method="post" action="{% url 'staff_rooms_toggle' room.id %}">
-            {% csrf_token %}
-            <button class="px-3 py-1.5 border rounded text-sm hover:bg-slate-50">
-              {% if room.is_active %}Deactivate{% else %}Activate{% endif %}
-            </button>
-          </form>
-          {% if not room.stay_sessions.exists %}
-            <form method="post" action="{% url 'staff_rooms_delete' room.id %}"
-                  onsubmit="return confirm('Delete Room {{ room.room_number|escapejs }}? This cannot be undone.');">
-              {% csrf_token %}
-              <button class="px-3 py-1.5 border rounded text-sm text-red-600 hover:bg-red-50">
-                Delete
-              </button>
-            </form>
-          {% endif %}
+
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+            Manage Rooms
+          </h1>
+          <p class="text-sm text-slate-500 mt-1 max-w-2xl">
+            Add, edit and manage your property's rooms. QR codes are generated automatically and can be printed from the QR Codes page.
+          </p>
         </div>
       </div>
-    {% endfor %}
+    </div>
   </div>
-{% else %}
-  <p class="text-slate-500">No rooms yet. Add one above.</p>
-{% endif %}
+
+  <!-- Add room section -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+    <div class="px-5 sm:px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="font-semibold text-slate-900">Add a room</h2>
+        <p class="text-sm text-slate-500">Create a new room in your property.</p>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'staff_rooms_add' %}"
+          class="p-5 sm:p-6">
+      {% csrf_token %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <div>
+          <label for="room_number"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Room number <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="room_number"
+            name="room_number"
+            required
+            placeholder="e.g. 101"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          >
+        </div>
+
+        <div>
+          <label for="floor"
+                 class="block text-sm font-semibold text-slate-700 mb-2">
+            Floor <span class="font-normal text-slate-400">(optional)</span>
+          </label>
+          <input
+            id="floor"
+            name="floor"
+            placeholder="e.g. Ground floor or 2"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+          >
+        </div>
+
+      </div>
+
+      <div class="flex justify-end mt-5">
+        <button type="submit"
+                class="btn-brand inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-semibold shadow-sm hover:shadow transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Add room
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Room list heading -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">Existing rooms</h2>
+      <p class="text-sm text-slate-500 mt-1">
+        Manage room details, QR codes and availability.
+      </p>
+    </div>
+
+    <span class="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+      <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+      {{ rooms|length }} room{{ rooms|length|pluralize }}
+    </span>
+  </div>
+
+  <!-- Room list -->
+  {% if rooms %}
+
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+
+      <div class="hidden sm:grid grid-cols-12 gap-4 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div class="col-span-4">Room details</div>
+        <div class="col-span-3">Occupancy</div>
+        <div class="col-span-5 text-right">Actions</div>
+      </div>
+
+      <div class="divide-y divide-slate-100">
+
+        {% for room in rooms %}
+
+          <div class="p-4 sm:px-5 sm:py-5 hover:bg-slate-50/70 transition
+                      {% if not room.is_active %}bg-slate-50/70{% endif %}">
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:items-center">
+
+              <!-- Room details -->
+              <div class="sm:col-span-4 min-w-0">
+                <div class="flex items-center gap-3">
+
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0
+                              {% if room.is_active %}bg-blue-50 text-blue-600{% else %}bg-slate-200 text-slate-500{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 7v13M21 7v13M3 12h18"/>
+                      <path d="M5 12V9a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/>
+                      <path d="M12 12V9a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/>
+                    </svg>
+                  </div>
+
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900">
+                      Room {{ room.room_number }}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                      {% if room.floor %}
+                        <span class="text-xs text-slate-500">
+                          Floor {{ room.floor }}
+                        </span>
+                      {% endif %}
+
+                      {% if not room.is_active %}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                          Inactive
+                        </span>
+                      {% else %}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          Active
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Occupancy -->
+              <div class="sm:col-span-3">
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1 sm:hidden">
+                  Occupancy
+                </div>
+
+                {% if room.active_stay %}
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-blue-700">
+                        Occupied
+                      </div>
+                      <div class="text-xs text-slate-500 truncate">
+                        {{ room.active_stay.guest_name }}
+                      </div>
+                    </div>
+                  </div>
+                {% else %}
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-sm font-semibold text-emerald-700">
+                      Vacant
+                    </span>
+                  </div>
+                {% endif %}
+              </div>
+
+              <!-- Actions -->
+              <div class="sm:col-span-5">
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2 sm:hidden">
+                  Room actions
+                </div>
+
+                <div class="flex flex-wrap sm:justify-end items-center gap-2">
+
+                  <!-- Regenerate QR -->
+                  <form method="post"
+                        action="{% url 'staff_rooms_regenerate_qr' room.id %}"
+                        onsubmit="return confirm('Regenerate QR for Room {{ room.room_number|escapejs }}? Old QR will stop working.');">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5"
+                           viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 7v5h-5"/>
+                        <path d="M4 17v-5h5"/>
+                        <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>
+                      </svg>
+                      Regenerate QR
+                    </button>
+                  </form>
+
+                  <!-- Edit -->
+                  <a href="{% url 'staff_rooms_edit' room.id %}"
+                     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"/>
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                    </svg>
+                    Edit
+                  </a>
+
+                  <!-- Activate / Deactivate -->
+                  <form method="post" action="{% url 'staff_rooms_toggle' room.id %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 transition">
+                      {% if room.is_active %}
+                        Deactivate
+                      {% else %}
+                        Activate
+                      {% endif %}
+                    </button>
+                  </form>
+
+                  <!-- Delete -->
+                  {% if not room.stay_sessions.exists %}
+                    <form method="post"
+                          action="{% url 'staff_rooms_delete' room.id %}"
+                          onsubmit="return confirm('Delete Room {{ room.room_number|escapejs }}? This cannot be undone.');">
+                      {% csrf_token %}
+                      <button type="submit"
+                              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-semibold hover:bg-red-50 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3 6h18"/>
+                          <path d="M8 6V4h8v2"/>
+                          <path d="m19 6-1 14H6L5 6"/>
+                          <path d="M10 11v5M14 11v5"/>
+                        </svg>
+                        Delete
+                      </button>
+                    </form>
+                  {% endif %}
+
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        {% endfor %}
+
+      </div>
+    </div>
+
+  {% else %}
+
+    <!-- Empty state -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm px-6 py-14 text-center">
+
+      <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21V8l9-5 9 5v13"/>
+          <path d="M9 21v-8h6v8"/>
+        </svg>
+      </div>
+
+      <h3 class="text-lg font-bold text-slate-900">
+        No rooms added yet
+      </h3>
+
+      <p class="text-sm text-slate-500 mt-2 max-w-sm mx-auto">
+        Get started by adding your first room using the form above. Your room will appear here once created.
+      </p>
+
+    </div>
+
+  {% endif %}
+
+</div>
 
 {% endblock %}
