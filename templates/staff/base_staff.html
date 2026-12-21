@@ -154,6 +154,12 @@
           🍽️ Menu
         </a>
 
+        <a href="{% url 'staff_categories_list' %}"
+          class="px-3 py-1.5 rounded-lg text-sm hover:bg-slate-700
+                  {% if active_tab == 'categories' %}bg-slate-700 font-semibold{% endif %}">
+          🗂️ Categories
+        </a>
+
         <a href="{% url 'staff_settings' %}"
            class="staff-nav-link {% if active_tab == 'settings' %}active{% endif %}">
           ⚙️ Settings
