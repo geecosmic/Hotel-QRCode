@@ -17,14 +17,8 @@ SECRET_KEY = env(
     default="django-insecure-local-development-key-change-before-deployment"
 )
 
-<<<<<<< HEAD
 DEBUG = env("DEBUG")
-# DEBUG = env.bool("DEBUG", default=False)
-=======
-# DEBUG = env("DEBUG")
-# DEBUG = os.getenv('DEBUG', 'False') == 'True'
-DEBUG = True
->>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
+# DEBUG = True
 
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "hotelqr.pythonanywhere.com","192.168.18.2"]

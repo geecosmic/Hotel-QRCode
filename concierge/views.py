@@ -5,24 +5,27 @@ import json
 import uuid
 from datetime import timedelta
 from decimal import Decimal
-from django.db import models
+
 import segno
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import models
 # from core.decorators import valid_room_session, COOKIE_NAME, COOKIE_MAX_AGE, superuser_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from .models import ServiceRequest, generate_order_number
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
-from django.contrib.auth.models import User
-from core.decorators import COOKIE_MAX_AGE, COOKIE_NAME, valid_room_session, superuser_required
-from core.models import Hotel, MenuItem, Room, StaySession,Category, Payment
 
-from .models import ServiceRequest
+from core.decorators import (COOKIE_MAX_AGE, COOKIE_NAME, superuser_required,
+                             valid_room_session)
+from core.models import Category, Hotel, MenuItem, Payment, Room, StaySession
+
+from .models import ServiceRequest, generate_order_number
+
 
 def _parse_money(raw):
     """Return a sane, non-negative 2dp Decimal, or None (rejects NaN, Infinity, huge)."""
@@ -303,11 +306,7 @@ def stay_checkout_view(request, stay_id):
         messages.error(request, "That stay is already checked out.")
         return redirect("reception_grid")
 
-<<<<<<< HEAD
     if stay.requests.filter(status__in=["pending", "in_progress", "ready"]).exists():
-=======
-    if stay.requests.filter(status__in=["pending", "in_progress"]).exists():
->>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
         messages.error(request, "Complete or cancel this guest's open orders before checkout.")
         return redirect("stay_folio", stay_id=stay.id)
 
@@ -442,20 +441,12 @@ def staff_orders_poll_partial(request):
 @require_POST
 def advance_request_status(request, req_id):
     req = get_object_or_404(ServiceRequest, id=req_id)
-<<<<<<< HEAD
     next_status = {"pending": "in_progress", "in_progress": "ready", "ready": "delivered"}
     # delivered / completed / cancelled go no further
     if req.status in next_status:
         req.status = next_status[req.status]
         req.handled_by = request.user  # record who handled it
         req.save(update_fields=["status", "handled_by", "updated_at"])
-=======
-    if req.status == "pending":
-        req.status = "in_progress"
-    elif req.status == "in_progress":
-        req.status = "completed"
-    req.save(update_fields=["status", "updated_at"])
->>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
 
     pending, in_progress, ready, completed, cancelled_today = _order_columns()
     latest_id = (
@@ -1195,7 +1186,7 @@ def staff_cancel_order(request, req_id):
 
 
 
-# Staff cancel a single item from an order===========
+# Staff cancel a single item from an order====
 
 @login_required
 @require_POST
@@ -1252,8 +1243,8 @@ def guest_bill_partial(request, hotel_slug, qr_token, room, stay, *args, **kwarg
     
     
     
-# ====================================================================================================
-# ======================================================================================================
+# ==
+# ====
 
 
 # ---------- REPORTS ----------

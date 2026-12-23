@@ -1,4 +1,4 @@
-# =========================FOR LIVE DB==========================================
+# ====FOR LIVE DB
 # import sqlite3
 # from datetime import datetime
 # from pathlib import Path
@@ -29,7 +29,7 @@
 #         f.unlink()
 #         print(f"Removed old backup: {f.name}")
 
-# ============================================================================================== 
+# === 
 
 
 import sqlite3
