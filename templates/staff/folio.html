@@ -379,7 +379,7 @@
 
 
       <!-- Payment Recording -->
-      {% if stay.status == "active" %}
+      {% if stay.status == "active" or stay.balance_due > 0 %}
 
         <div class="border-t border-slate-100 pt-6">
 

@@ -2,32 +2,36 @@
 import base64
 import io
 import json
-import time
+import uuid
+from datetime import timedelta
 from decimal import Decimal
 from django.db import models
 import segno
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 # from core.decorators import valid_room_session, COOKIE_NAME, COOKIE_MAX_AGE, superuser_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
 from core.decorators import COOKIE_MAX_AGE, COOKIE_NAME, valid_room_session, superuser_required
-from core.models import Hotel, MenuItem, Room, StaySession, generate_room_token,Category, Payment
+from core.models import Hotel, MenuItem, Room, StaySession,Category, Payment
 
 from .models import ServiceRequest
 
-# ---------- HELPERS (not used anymore)----------
-
-def _get_room_or_none(hotel_slug, qr_token):
-    return (
-        Room.objects.select_related("hotel")
-        .filter(hotel__slug=hotel_slug, qr_token=qr_token, is_active=True)
-        .first()
-    )
+def _parse_money(raw):
+    """Return a sane, non-negative 2dp Decimal, or None (rejects NaN, Infinity, huge)."""
+    try:
+        value = Decimal(raw)
+        if value.is_finite() and 0 <= value < Decimal("10000000"):
+            return value.quantize(Decimal("0.01"))
+    except (ArithmeticError, ValueError, TypeError):
+        pass
+    return None
 
 
 # ---------- GUEST PORTAL ----------
@@ -67,10 +71,16 @@ def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
         validated = []
         total = Decimal("0")
 
-        for line in raw_items:
-            item_id = line.get("id")
-            qty = int(line.get("qty", 0) or 0)
-            if not item_id or qty < 1:
+        if not isinstance(raw_items, list):
+            raw_items = []
+
+        for line in raw_items[:100]:
+            try:
+                item_id = uuid.UUID(str(line["id"]))
+                qty = min(int(line["qty"]), 50)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if qty < 1:
                 continue
 
             menu_item = MenuItem.objects.filter(
@@ -149,26 +159,6 @@ def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
     
     
     
-
-
-
-
-# ========(Not used anymore)==========================================
-def guest_tracker_partial(request, hotel_slug, qr_token):
-    room = _get_room_or_none(hotel_slug, qr_token)
-    if room is None:
-        return HttpResponse("")
-    stay = room.active_stay
-    if stay is None:
-        return HttpResponse("")
-    latest = stay.requests.exclude(status="cancelled").order_by("-created_at").first()
-    return render(request, "guest/partials/active_tracker.html", {
-        "hotel": room.hotel,
-        "room": room,
-        "stay": stay,
-        "latest": latest,
-    })
-# =======================================================================================
 
 
 
@@ -257,8 +247,8 @@ def stay_folio_view(request, stay_id):
 def stay_record_payment(request, stay_id):
     stay = get_object_or_404(StaySession, id=stay_id)
 
-    if stay.status != "active":
-        messages.error(request, "Cannot record payment on a closed stay.")
+    if stay.status != "active" and stay.balance_due <= 0:
+        messages.error(request, "This stay is closed and fully paid.")
         return redirect("stay_folio", stay_id=stay.id)
 
     amount_raw = request.POST.get("amount", "").strip()
@@ -268,9 +258,8 @@ def stay_record_payment(request, stay_id):
     if method not in ("cash", "pos", "transfer"):
         method = "cash"
 
-    try:
-        amount = Decimal(amount_raw)
-    except Exception:
+    amount = _parse_money(amount_raw)
+    if amount is None:
         messages.error(request, "Enter a valid amount.")
         return redirect("stay_folio", stay_id=stay.id)
 
@@ -310,6 +299,10 @@ def stay_checkout_view(request, stay_id):
     if stay.status != "active":
         messages.error(request, "That stay is already checked out.")
         return redirect("reception_grid")
+
+    if stay.requests.filter(status__in=["pending", "in_progress"]).exists():
+        messages.error(request, "Complete or cancel this guest's open orders before checkout.")
+        return redirect("stay_folio", stay_id=stay.id)
 
     # Warn if there's still an unpaid balance (but still allow checkout)
     if stay.balance_due > 0:
@@ -437,7 +430,7 @@ def advance_request_status(request, req_id):
         req.status = "in_progress"
     elif req.status == "in_progress":
         req.status = "completed"
-    req.save(update_fields=["status"])
+    req.save(update_fields=["status", "updated_at"])
 
     pending, in_progress, completed, cancelled_today = _order_columns()
     latest_id = (
@@ -573,15 +566,17 @@ def staff_menu_add(request):
         price = request.POST.get("price", "").strip()
         description = request.POST.get("description", "").strip()
         hotel = Hotel.objects.first()
+        if hotel is None:
+            messages.error(request, "No hotel configured. Add one in admin first.")
+            return _menu_redirect(back_category)
 
         if not name or not category or not price:
             messages.error(request, "Name, category, and price are required.")
             return _menu_redirect(back_category)
 
-        try:
-            price_dec = Decimal(price)
-        except Exception:
-            messages.error(request, "Price must be a number.")
+        price_dec = _parse_money(price)
+        if price_dec is None:
+            messages.error(request, "Price must be a valid positive number.")
             return _menu_redirect(back_category)
 
         MenuItem.objects.create(
@@ -601,7 +596,7 @@ def staff_menu_add(request):
 
 def _menu_redirect(back_category):
     if back_category:
-        return redirect(f"{reverse('staff_menu_list')}?category={back_category}")
+        return redirect(f"{reverse('staff_menu_list')}?{urlencode({'category': back_category})}")
     return redirect("staff_menu_list")
 
 
@@ -624,10 +619,9 @@ def staff_menu_edit(request, item_id):
             messages.error(request, "Name, category, and price are required.")
             return _menu_redirect(back_category)
 
-        try:
-            price_dec = Decimal(price)
-        except Exception:
-            messages.error(request, "Price must be a number.")
+        price_dec = _parse_money(price)
+        if price_dec is None:
+            messages.error(request, "Price must be a valid positive number.")
             return _menu_redirect(back_category)
 
         item.name = name
@@ -846,26 +840,6 @@ def staff_rooms_delete(request, room_id):
 
 
 
-# ---------- QR REGENERATION ----------
-
-@login_required
-@superuser_required
-@require_POST
-def staff_rooms_regenerate_qr(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
-    old = room.qr_token
-    room.qr_token = generate_room_token()
-    room.save(update_fields=["qr_token"])
-    messages.success(
-        request,
-        f"New QR token generated for Room {room.room_number}. "
-        # f"Printed QR cards still work — they point to /q/{room.qr_alias}/, "
-        # f"which redirects to the new token.",
-    )
-    return redirect("staff_rooms_list")
-
-
-
 # ---------- QR CODES (single-room print) ----------
 
 @login_required
@@ -914,7 +888,7 @@ def qr_alias_redirect(request, alias):
 
 # ---------- GUEST VERIFY (last name check) ----------
 
-VERIFY_LOCK_SECONDS = 30
+VERIFY_LOCK_SECONDS = 300
 VERIFY_MAX_ATTEMPTS = 5
 
 
@@ -937,18 +911,13 @@ def guest_verify_view(request, hotel_slug, qr_token):
     if request.COOKIES.get(COOKIE_NAME) == str(stay.id):
         return redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
 
-    if "verify_attempts" not in request.session:
-        request.session["verify_attempts"] = 0
-        request.session["verify_locked_at"] = 0
+    # Server-side counter: clearing cookies does not reset it.
+    attempts_key = f"verify:{stay.id}:{request.META.get('REMOTE_ADDR', '')}"
 
-    attempts = request.session.get("verify_attempts", 0)
-    locked_at = request.session.get("verify_locked_at", 0)
-
-    if attempts >= VERIFY_MAX_ATTEMPTS and (time.time() - locked_at) < VERIFY_LOCK_SECONDS:
-        remaining = int(VERIFY_LOCK_SECONDS - (time.time() - locked_at))
+    if cache.get(attempts_key, 0) >= VERIFY_MAX_ATTEMPTS:
         return render(request, "guest/verify.html", {
             "room": room, "hotel": room.hotel, "stay": stay,
-            "error": f"Too many attempts. Try again in {remaining} seconds.",
+            "error": f"Too many attempts. Try again in {VERIFY_LOCK_SECONDS // 60} minutes.",
             "locked": True,
         })
 
@@ -960,8 +929,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
         last_word = parts[-1].lower() if parts else ""
 
         if entered and entered == last_word:
-            request.session["verify_attempts"] = 0
-            request.session["verify_locked_at"] = 0
+            cache.delete(attempts_key)
             response = redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
             response.set_cookie(
                 COOKIE_NAME, str(stay.id),
@@ -970,10 +938,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
             )
             return response
         else:
-            attempts += 1
-            request.session["verify_attempts"] = attempts
-            if attempts >= VERIFY_MAX_ATTEMPTS:
-                request.session["verify_locked_at"] = time.time()
+            cache.set(attempts_key, cache.get(attempts_key, 0) + 1, VERIFY_LOCK_SECONDS)
             error = "Last name doesn't match the guest registered in this room. Please try again."
 
     return render(request, "guest/verify.html", {
@@ -1072,6 +1037,10 @@ def staff_categories_edit(request, cat_id):
             messages.error(request, "Category name is required.")
             return redirect("staff_categories_list")
 
+        if Category.objects.filter(hotel=cat.hotel, name__iexact=name).exclude(id=cat.id).exists():
+            messages.error(request, f"Category '{name}' already exists.")
+            return redirect("staff_categories_list")
+
         # If the name changes, update MenuItems that used the old name
         old_name = cat.name
         cat.name = name
@@ -1116,49 +1085,34 @@ def staff_categories_delete(request, cat_id):
     return redirect("staff_categories_list")
 
 
-@login_required
-@superuser_required
-@require_POST
-def staff_categories_move_up(request, cat_id):
+def _move_category(cat_id, step):
     cat = get_object_or_404(Category, id=cat_id)
     siblings = list(
         Category.objects.filter(hotel=cat.hotel, section=cat.section)
         .order_by("sort_order", "name")
     )
-    try:
-        idx = siblings.index(cat)
-    except ValueError:
-        return redirect("staff_categories_list")
-    if idx <= 0:
-        return redirect("staff_categories_list")
-
-    prev = siblings[idx - 1]
-    prev.sort_order, cat.sort_order = cat.sort_order, prev.sort_order
-    prev.save(update_fields=["sort_order"])
-    cat.save(update_fields=["sort_order"])
+    idx = siblings.index(cat)
+    new = idx + step
+    if 0 <= new < len(siblings):
+        siblings[idx], siblings[new] = siblings[new], siblings[idx]
+        for order, c in enumerate(siblings):
+            c.sort_order = order
+        Category.objects.bulk_update(siblings, ["sort_order"])
     return redirect("staff_categories_list")
 
 
 @login_required
+@superuser_required
+@require_POST
+def staff_categories_move_up(request, cat_id):
+    return _move_category(cat_id, -1)
+
+
+@login_required
+@superuser_required
 @require_POST
 def staff_categories_move_down(request, cat_id):
-    cat = get_object_or_404(Category, id=cat_id)
-    siblings = list(
-        Category.objects.filter(hotel=cat.hotel, section=cat.section)
-        .order_by("sort_order", "name")
-    )
-    try:
-        idx = siblings.index(cat)
-    except ValueError:
-        return redirect("staff_categories_list")
-    if idx >= len(siblings) - 1:
-        return redirect("staff_categories_list")
-
-    nxt = siblings[idx + 1]
-    nxt.sort_order, cat.sort_order = cat.sort_order, nxt.sort_order
-    nxt.save(update_fields=["sort_order"])
-    cat.save(update_fields=["sort_order"])
-    return redirect("staff_categories_list")    
+    return _move_category(cat_id, 1)
 
 
 # ---------- ORDER CANCELLATION (guest, pending only) ----------
@@ -1273,4 +1227,34 @@ def guest_bill_partial(request, hotel_slug, qr_token, room, stay, *args, **kwarg
 # ======================================================================================================
 
 
+# ---------- REPORTS ----------
 
+@login_required
+@superuser_required
+def staff_reports(request):
+    days = {"1": 1, "7": 7, "30": 30}.get(request.GET.get("days"), 7)
+    start = timezone.localdate() - timedelta(days=days - 1)
+    orders = ServiceRequest.objects.filter(created_at__date__gte=start).exclude(status="cancelled")
+    payments = Payment.objects.filter(created_at__date__gte=start)
+
+    top = {}
+    for order in orders:
+        for line in order.items:
+            row = top.setdefault(line["name"], {"name": line["name"], "qty": 0, "total": Decimal("0")})
+            row["qty"] += int(line["qty"])
+            row["total"] += Decimal(line["price"]) * int(line["qty"])
+
+    by_method = dict(payments.order_by().values_list("method").annotate(models.Sum("amount")))
+    owing = [s for s in StaySession.objects.select_related("room") if s.balance_due > 0]
+
+    return render(request, "staff/reports.html", {
+        "hotel": Hotel.objects.first(),
+        "days": days,
+        "order_count": orders.count(),
+        "sales": orders.aggregate(t=models.Sum("total_amount"))["t"] or 0,
+        "collected": sum(by_method.values(), Decimal("0")),
+        "by_method": [(label, by_method.get(key, 0)) for key, label in Payment.METHOD_CHOICES],
+        "top_items": sorted(top.values(), key=lambda r: -r["qty"])[:10],
+        "owing": owing,
+        "active_tab": "reports",
+    })

@@ -9,7 +9,7 @@
 
   <title>{% block title %}Staff Dashboard{% endblock %}</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
 
   <style>
@@ -161,19 +161,30 @@
 
         
 
-        <a href="{% url 'staff_settings' %}"
-           class="staff-nav-link {% if active_tab == 'settings' %}active{% endif %}">
-          ⚙️ Settings
-        </a>
-
         <a href="{% url 'reception_qr_codes' %}"
            class="staff-nav-link {% if active_tab == 'qr' %}active{% endif %}">
           🖨️ QR Codes
         </a>
 
+        {% if request.user.is_superuser %}
+        <a href="{% url 'staff_settings' %}"
+           class="staff-nav-link {% if active_tab == 'settings' %}active{% endif %}">
+          ⚙️ Settings
+        </a>
+
         <a href="{% url 'staff_users_list' %}"
            class="staff-nav-link {% if active_tab == 'staff' %}active{% endif %}">
           👤 Staff
+        </a>
+
+        <a href="{% url 'staff_reports' %}"
+           class="staff-nav-link {% if active_tab == 'reports' %}active{% endif %}">
+          📊 Reports
+        </a>
+        {% endif %}
+
+        <a href="{% url 'password_change' %}" class="staff-nav-link">
+          🔑 Password
         </a>
 
       </nav>

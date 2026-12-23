@@ -10,7 +10,6 @@ urlpatterns = [
     path("h/<slug:hotel_slug>/r/<str:qr_token>/drinks/", views.guest_menu_view, {"section": "drinks"}, name="guest_drinks"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/requests/", views.guest_menu_view, {"section": "services"}, name="guest_requests"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/", views.guest_bill_view, name="guest_bill"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/tracker/", views.guest_tracker_partial, name="guest_tracker_partial"),
 
     # Staff / reception
     path("", views.reception_grid_view, name="home_reception"),
@@ -40,7 +39,6 @@ urlpatterns = [
     path("reception/rooms/manage/<uuid:room_id>/edit/", views.staff_rooms_edit, name="staff_rooms_edit"),
     path("reception/rooms/manage/<uuid:room_id>/toggle/", views.staff_rooms_toggle, name="staff_rooms_toggle"),
     path("reception/rooms/manage/<uuid:room_id>/delete/", views.staff_rooms_delete, name="staff_rooms_delete"),
-    path("reception/rooms/manage/<uuid:room_id>/regenerate-qr/", views.staff_rooms_regenerate_qr, name="staff_rooms_regenerate_qr"),
     path("reception/qr-codes/<uuid:room_id>/", views.reception_qr_single_view, name="reception_qr_single"),
     
     
@@ -68,6 +66,13 @@ urlpatterns = [
     
     # Payment + History
     path("reception/stays/<uuid:stay_id>/payment/", views.stay_record_payment, name="stay_record_payment"),
+    path("reception/reports/", views.staff_reports, name="staff_reports"),
+    path("reception/password/", auth_views.PasswordChangeView.as_view(
+        template_name="staff/password.html", success_url="/reception/password/done/"),
+        name="password_change"),
+    path("reception/password/done/", auth_views.PasswordChangeDoneView.as_view(
+        template_name="staff/password.html", extra_context={"done": True}),
+        name="password_change_done"),
     path("reception/history/", views.staff_history_view, name="staff_history"),
     
         # Guest order cancellation (pending only)
@@ -85,7 +90,6 @@ urlpatterns = [
     
     
     
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
 
 ]
 

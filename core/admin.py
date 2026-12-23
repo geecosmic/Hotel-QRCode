@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import Hotel, Room, StaySession, MenuItem
+from .models import Hotel, Room, StaySession, MenuItem, Category, Payment
+
+admin.site.register([Category, Payment])
 
 
 @admin.register(Hotel)

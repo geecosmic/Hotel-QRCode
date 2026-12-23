@@ -219,23 +219,6 @@
 
                 <div class="flex flex-wrap sm:justify-end items-center gap-2">
 
-                  <!-- Regenerate QR -->
-                  <form method="post"
-                        action="{% url 'staff_rooms_regenerate_qr' room.id %}"
-                        onsubmit="return confirm('Regenerate QR for Room {{ room.room_number|escapejs }}? Old QR will stop working.');">
-                    {% csrf_token %}
-                    <button type="submit"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5"
-                           viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 7v5h-5"/>
-                        <path d="M4 17v-5h5"/>
-                        <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>
-                      </svg>
-                      Regenerate QR
-                    </button>
-                  </form>
 
                   <!-- Edit -->
                   <a href="{% url 'staff_rooms_edit' room.id %}"

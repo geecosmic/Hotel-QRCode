@@ -57,7 +57,7 @@
                 </h1>
 
                 <p class="text-sm text-slate-500 mt-1">
-                    Manage, print and regenerate QR codes for your guest rooms.
+                    Manage and print QR codes for your guest rooms.
                 </p>
             </div>
         </div>
@@ -214,18 +214,6 @@
                             </a>
 
 
-                            <form method="post"
-                                  action="{% url 'staff_rooms_regenerate_qr' card.room.id %}"
-                                  onsubmit="return confirm('Regenerate QR for Room {{ card.room.room_number|escapejs }}? Old QR will stop working.');">
-
-                                {% csrf_token %}
-
-                                <button type="submit"
-                                        class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-amber-200 text-amber-700 text-sm font-semibold hover:bg-amber-50 transition">
-                                    🔄 Regenerate QR Code
-                                </button>
-
-                            </form>
 
                         </div>
 

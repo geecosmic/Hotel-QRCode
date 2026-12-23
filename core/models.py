@@ -32,7 +32,7 @@ class Room(models.Model):
     room_number = models.CharField(max_length=20)
     floor = models.CharField(max_length=20, blank=True)
     qr_token = models.CharField(max_length=32, unique=True, default=generate_room_token)
-    qr_alias = models.CharField(max_length=40, null=True, blank=True)
+    qr_alias = models.CharField(max_length=40, unique=True, null=True, blank=True, default=generate_room_alias)
     is_active = models.BooleanField(default=True)
 
     class Meta:

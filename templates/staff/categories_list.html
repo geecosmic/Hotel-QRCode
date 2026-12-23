@@ -122,6 +122,7 @@
 
 
   <!-- Categories by Section -->
+  <div id="category-list">
   {% for section_key, cats in grouped.items %}
 
     {% if cats %}
@@ -194,7 +195,9 @@
 
                 <!-- Move Up -->
                 <form method="post"
-                      action="{% url 'staff_categories_move_up' cat.id %}">
+                      action="{% url 'staff_categories_move_up' cat.id %}"
+                      hx-post="{% url 'staff_categories_move_up' cat.id %}"
+                      hx-target="#category-list" hx-select="#category-list" hx-swap="outerHTML">
                   {% csrf_token %}
 
                   <button type="submit"
@@ -208,7 +211,9 @@
 
                 <!-- Move Down -->
                 <form method="post"
-                      action="{% url 'staff_categories_move_down' cat.id %}">
+                      action="{% url 'staff_categories_move_down' cat.id %}"
+                      hx-post="{% url 'staff_categories_move_down' cat.id %}"
+                      hx-target="#category-list" hx-select="#category-list" hx-swap="outerHTML">
                   {% csrf_token %}
 
                   <button type="submit"
@@ -254,6 +259,7 @@
     {% endif %}
 
   {% endfor %}
+  </div>
 
 
   <!-- Bottom Note -->

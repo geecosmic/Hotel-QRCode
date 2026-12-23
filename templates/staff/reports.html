@@ -1,0 +1,30 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="flex flex-wrap justify-between gap-3 mb-6">
+  <h2 class="text-xl font-bold">Sales report</h2>
+  <div class="flex gap-2 text-sm">
+    <a class="px-3 py-2 rounded-xl border {% if days == 1 %}bg-slate-900 text-white{% endif %}" href="?days=1">Today</a>
+    <a class="px-3 py-2 rounded-xl border {% if days == 7 %}bg-slate-900 text-white{% endif %}" href="?days=7">7 days</a>
+    <a class="px-3 py-2 rounded-xl border {% if days == 30 %}bg-slate-900 text-white{% endif %}" href="?days=30">30 days</a>
+  </div>
+</div>
+<div class="grid sm:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white border rounded-2xl p-5">Orders<p class="text-2xl font-bold">{{ order_count }}</p></div>
+  <div class="bg-white border rounded-2xl p-5">Sales<p class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ sales|floatformat:"2g" }}</p></div>
+  <div class="bg-white border rounded-2xl p-5">Collected<p class="text-2xl font-bold">{{ hotel.currency_symbol }}{{ collected|floatformat:"2g" }}</p>
+    {% for label, amount in by_method %}<p class="text-xs text-slate-500">{{ label }}: {{ amount|floatformat:"2g" }}</p>{% endfor %}</div>
+</div>
+<div class="grid md:grid-cols-2 gap-4">
+  <div class="bg-white border rounded-2xl p-5">
+    <h3 class="font-bold mb-3">Top items</h3>
+    {% for i in top_items %}<p class="flex justify-between py-1 border-b text-sm"><span>{{ i.name }} × {{ i.qty }}</span><span>{{ i.total|floatformat:"2g" }}</span></p>
+    {% empty %}<p class="text-sm text-slate-400">No orders in this period.</p>{% endfor %}
+  </div>
+  <div class="bg-white border rounded-2xl p-5">
+    <h3 class="font-bold mb-3">Unpaid balances (all time)</h3>
+    {% for s in owing %}<a class="flex justify-between py-1 border-b text-sm" href="{% url 'stay_folio' s.id %}"><span>Room {{ s.room.room_number }}, {{ s.guest_name }}</span><span>{{ s.balance_due|floatformat:"2g" }}</span></a>
+    {% empty %}<p class="text-sm text-slate-400">Nothing outstanding.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}
