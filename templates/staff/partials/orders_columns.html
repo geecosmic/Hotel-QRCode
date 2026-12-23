@@ -1,4 +1,4 @@
-<div class="grid md:grid-cols-3 gap-4" data-latest-id="{{ latest_request_id }}">
+<div class="grid md:grid-cols-4 gap-4" data-latest-id="{{ latest_request_id }}">
 
   <!-- PENDING -->
   <div class="bg-white rounded-2xl p-4 shadow-sm">
@@ -90,13 +90,22 @@
         <div class="flex justify-between items-center mb-2">
           <span class="text-xs text-slate-500">Total</span>
           <span class="font-bold">{{ req.hotel.currency_symbol }}{{ req.total_amount }}</span>
+          
         </div>
+        <div>
+          {% if req.handled_by %}
+  <p class="text-xs text-slate-400 mt-1">
+    Handled by {{ req.handled_by.username }}
+  </p>
+{% endif %}
+        </div>
+        
         <button type="button"
                 hx-post="{% url 'advance_request' req.id %}"
                 hx-target="#orders-board"
                 hx-swap="innerHTML"
                 class="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-semibold">
-          Mark Completed
+  Mark Ready
         </button>
         <form method="post" action="{% url 'staff_cancel_order' req.id %}"
               class="mt-1"
@@ -112,6 +121,56 @@
     {% endfor %}
   </div>
 
+
+  <!-- READY FOR DELIVERY -->
+<div class="bg-white rounded-2xl p-4 shadow-sm">
+  <h2 class="text-sm font-bold text-purple-700 mb-3">
+    READY FOR DELIVERY ({{ ready|length }})
+  </h2>
+  {% for req in ready %}
+    <div class="border border-purple-200 bg-purple-50 rounded-xl p-3 mb-3">
+      <div class="flex justify-between items-center mb-1">
+        <span class="font-bold">Room {{ req.room.room_number }}</span>
+        <span class="text-xs text-slate-500">{{ req.created_at|date:"H:i" }}</span>
+      </div>
+      {% if req.order_number %}
+        <div class="text-xs text-purple-600 font-semibold">{{ req.order_number }}</div>
+      {% endif %}
+      <div class="text-sm text-slate-600 mb-2">{{ req.stay_session.guest_name }}</div>
+      <ul class="text-sm mb-2">
+        {% for item in req.items %}
+          <li class="flex justify-between items-center">
+            <span>{{ item.name }}</span>
+            <span class="flex items-center gap-2">× {{ item.qty }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if req.special_instructions %}
+        <p class="text-xs italic text-slate-500 mb-2">“{{ req.special_instructions }}”</p>
+      {% endif %}
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs text-slate-500">Total</span>
+        <span class="font-bold">{{ req.hotel.currency_symbol }}{{ req.total_amount }}</span>
+      </div>
+      {% if req.handled_by %}
+        <p class="text-xs text-slate-400 mb-2">Handled by {{ req.handled_by.username }}</p>
+      {% endif %}
+      <button type="button"
+              hx-post="{% url 'advance_request' req.id %}"
+              hx-target="#orders-board"
+              hx-swap="innerHTML"
+              class="w-full bg-purple-600 text-white rounded-lg py-2 text-sm font-semibold">
+        Mark Ready
+      </button>
+    </div>
+  {% empty %}
+    <p class="text-xs text-slate-400">Nothing ready for delivery.</p>
+  {% endfor %}
+</div>
+
+
+
+
   <!-- COMPLETED TODAY -->
   <div class="bg-white rounded-2xl p-4 shadow-sm">
     <h2 class="text-sm font-bold text-green-700 mb-3">
@@ -124,6 +183,8 @@
           <span class="text-xs text-slate-500">{{ req.created_at|date:"H:i" }}</span>
         </div>
         <div class="text-sm text-slate-600 mb-2">{{ req.stay_session.guest_name }}</div>
+
+        
         <ul class="text-sm mb-2">
           {% for item in req.items %}
             <li class="flex justify-between">

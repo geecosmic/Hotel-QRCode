@@ -55,7 +55,11 @@ class FlowTests(TestCase):
         self.client.post(checkout)
         self.stay.refresh_from_db()
         self.assertEqual(self.stay.status, "active")
+<<<<<<< HEAD
+        order.status = "delivered"
+=======
         order.status = "completed"
+>>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
         order.save()
         self.client.post(checkout)
         self.client.post(reverse("stay_record_payment", args=[self.stay.id]), {"amount": "NaN"})
@@ -87,3 +91,19 @@ class FlowTests(TestCase):
         response = self.client.post(reverse("staff_categories_move_up", args=[b.id]), follow=True)
         self.assertContains(response, 'id="category-list"')
         self.assertContains(response, 'hx-post=')
+<<<<<<< HEAD
+
+    def test_order_advances_and_records_staff(self):
+        order = ServiceRequest.objects.create(
+            hotel=self.hotel, room=self.room, stay_session=self.stay, total_amount=500)
+        url = reverse("advance_request", args=[order.id])
+        self.client.force_login(self.admin)
+        for expected in ["in_progress", "ready", "delivered"]:
+            self.assertEqual(self.client.post(url).status_code, 200)
+            order.refresh_from_db()
+            self.assertEqual((order.status, order.handled_by), (expected, self.admin))
+
+    def test_orders_board_needs_login(self):
+        self.assertEqual(self.client.get(reverse("staff_orders_board")).status_code, 302)
+=======
+>>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b

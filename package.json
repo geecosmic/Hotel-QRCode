@@ -1,6 +1,8 @@
 {
   "devDependencies": {
     "tailwindcss": "^3.4.19"
+<<<<<<< HEAD
+=======
   },
   "name": "hotel_concierge---copy",
   "version": "1.0.0",
@@ -72,5 +74,6 @@
     "to-regex-range": "^5.0.1",
     "ts-interface-checker": "^0.1.13",
     "util-deprecate": "^1.0.2"
+>>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
   }
 }

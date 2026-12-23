@@ -57,15 +57,12 @@
                          {% endif %}">
 
               <span class="w-1.5 h-1.5 rounded-full
-                           {% if req.status == 'pending' %}
-                             bg-amber-500
-                           {% elif req.status == 'in_progress' %}
-                             bg-blue-500
-                           {% elif req.status == 'completed' %}
-                             bg-emerald-500
-                           {% else %}
-                             bg-red-500
-                           {% endif %}">
+                {% if req.status == 'pending' %}text-amber-600
+                {% elif req.status == 'in_progress' %}text-blue-600
+                {% elif req.status == 'ready' %}text-purple-600
+                {% elif req.status == 'delivered' %}text-green-600
+                {% elif req.status == 'completed' %}text-green-600
+                {% else %}text-red-600{% endif %}">
               </span>
 
               {{ req.get_status_display }}

@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from .models import ServiceRequest, generate_order_number
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
@@ -99,10 +100,12 @@ def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
             total += price * qty
 
         if validated:
+            order_number = generate_order_number(room.hotel)
             ServiceRequest.objects.create(
                 hotel=room.hotel,
                 room=room,
                 stay_session=stay,
+                order_number=order_number,
                 items=validated,
                 total_amount=total,
                 special_instructions=request.POST.get("special_instructions", "").strip(),
@@ -300,7 +303,11 @@ def stay_checkout_view(request, stay_id):
         messages.error(request, "That stay is already checked out.")
         return redirect("reception_grid")
 
+<<<<<<< HEAD
+    if stay.requests.filter(status__in=["pending", "in_progress", "ready"]).exists():
+=======
     if stay.requests.filter(status__in=["pending", "in_progress"]).exists():
+>>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
         messages.error(request, "Complete or cancel this guest's open orders before checkout.")
         return redirect("stay_folio", stay_id=stay.id)
 
@@ -373,8 +380,15 @@ def _order_columns():
         ServiceRequest.objects.filter(status="in_progress")
         .select_related("room", "stay_session").order_by("-created_at")
     )
+    ready = (
+        ServiceRequest.objects.filter(status="ready")
+        .select_related("room", "stay_session").order_by("-created_at")
+    )
     completed = (
-        ServiceRequest.objects.filter(status="completed", created_at__date=today)
+        ServiceRequest.objects.filter(
+            status__in=["delivered", "completed"],
+            created_at__date=today,
+        )
         .select_related("room", "stay_session").order_by("-created_at")
     )
     cancelled_today = (
@@ -385,12 +399,12 @@ def _order_columns():
         .select_related("room", "stay_session")
         .order_by("-cancelled_at")
     )
-    return pending, in_progress, completed, cancelled_today
+    return pending, in_progress, ready, completed, cancelled_today
 
 
 @login_required
 def staff_orders_board_view(request):
-    pending, in_progress, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns()
     latest_id = (
         ServiceRequest.objects.order_by("-created_at")
         .values_list("id", flat=True).first()
@@ -398,6 +412,7 @@ def staff_orders_board_view(request):
     return render(request, "staff/orders_board.html", {
         "pending": pending,
         "in_progress": in_progress,
+        "ready": ready,
         "completed": completed,
         "cancelled_today": cancelled_today,
         "latest_request_id": str(latest_id) if latest_id else "",
@@ -407,7 +422,7 @@ def staff_orders_board_view(request):
 
 @login_required
 def staff_orders_poll_partial(request):
-    pending, in_progress, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns()
     latest_id = (
         ServiceRequest.objects.order_by("-created_at")
         .values_list("id", flat=True).first()
@@ -415,6 +430,7 @@ def staff_orders_poll_partial(request):
     return render(request, "staff/partials/orders_columns.html", {
         "pending": pending,
         "in_progress": in_progress,
+        "ready": ready,
         "completed": completed,
         "cancelled_today": cancelled_today,
         "latest_request_id": str(latest_id) if latest_id else "",
@@ -426,13 +442,22 @@ def staff_orders_poll_partial(request):
 @require_POST
 def advance_request_status(request, req_id):
     req = get_object_or_404(ServiceRequest, id=req_id)
+<<<<<<< HEAD
+    next_status = {"pending": "in_progress", "in_progress": "ready", "ready": "delivered"}
+    # delivered / completed / cancelled go no further
+    if req.status in next_status:
+        req.status = next_status[req.status]
+        req.handled_by = request.user  # record who handled it
+        req.save(update_fields=["status", "handled_by", "updated_at"])
+=======
     if req.status == "pending":
         req.status = "in_progress"
     elif req.status == "in_progress":
         req.status = "completed"
     req.save(update_fields=["status", "updated_at"])
+>>>>>>> b750eb3c29c0b47bebec9bf27a9bd0f0df2df22b
 
-    pending, in_progress, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns()
     latest_id = (
         ServiceRequest.objects.order_by("-created_at")
         .values_list("id", flat=True).first()
@@ -440,6 +465,7 @@ def advance_request_status(request, req_id):
     return render(request, "staff/partials/orders_columns.html", {
         "pending": pending,
         "in_progress": in_progress,
+        "ready": ready,
         "completed": completed,
         "cancelled_today": cancelled_today,
         "latest_request_id": str(latest_id) if latest_id else "",
@@ -601,6 +627,7 @@ def _menu_redirect(back_category):
 
 
 @login_required
+@superuser_required
 def staff_menu_edit(request, item_id):
     item = get_object_or_404(MenuItem, id=item_id)
     back_category = request.POST.get("category_filter", "") or request.GET.get("category", "")
@@ -1148,15 +1175,16 @@ def guest_cancel_order(request, hotel_slug, qr_token, req_id, room, stay, *args,
 def staff_cancel_order(request, req_id):
     req = get_object_or_404(ServiceRequest, id=req_id)
 
-    if req.status not in ("pending", "in_progress"):
-        messages.error(request, "Only pending or in-progress orders can be cancelled.")
+    if req.status not in ("pending", "in_progress","ready"):
+        messages.error(request, "Only pending, in-progress, or ready orders can be cancelled.")
         return redirect("staff_orders_board")
 
     reason = request.POST.get("reason", "").strip() or "Cancelled by staff"
     req.status = "cancelled"
     req.cancel_reason = reason
     req.cancelled_at = timezone.now()
-    req.save(update_fields=["status", "cancel_reason", "cancelled_at"])
+    req.handled_by = request.user
+    req.save(update_fields=["status", "cancel_reason", "cancelled_at", "handled_by"])
     messages.success(request, f"Order for Room {req.room.room_number} cancelled.")
 
     # Return to folio if it came from the folio, else board
@@ -1174,8 +1202,8 @@ def staff_cancel_order(request, req_id):
 def staff_cancel_order_item(request, req_id, item_index):
     req = get_object_or_404(ServiceRequest, id=req_id)
 
-    if req.status not in ("pending", "in_progress"):
-        messages.error(request, "Only pending or in-progress orders can be modified.")
+    if req.status not in ("pending", "in_progress","ready"):
+        messages.error(request, "Only pending, in-progress, or ready orders can be modified.")
         return redirect("staff_orders_board")
 
     try:
@@ -1194,7 +1222,8 @@ def staff_cancel_order_item(request, req_id, item_index):
         req.status = "cancelled"
         req.cancel_reason = reason
         req.cancelled_at = timezone.now()
-        req.save(update_fields=["items", "status", "cancel_reason", "cancelled_at"])
+        req.handled_by = request.user
+        req.save(update_fields=["items", "status", "cancel_reason", "cancelled_at", "handled_by"])
         messages.success(request, f"All items cancelled — order voided.")
     else:
         req.save(update_fields=["items"])

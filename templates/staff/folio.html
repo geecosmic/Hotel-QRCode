@@ -3,6 +3,18 @@
 {% block title %}Folio — Room {{ room.room_number }}{% endblock %}
 {% block content %}
 
+
+<!-- Print-only header -->
+<div class="print-only-header">
+  <h1 class="text-xl font-bold text-center">{{ hotel.name }}</h1>
+  <p class="text-sm text-center">Folio — {{ stay.guest_name }} — Room {{ room.room_number }}</p>
+  <p class="text-xs text-center">
+    Checked in: {{ stay.checked_in_at|date:"Y-m-d H:i" }}
+    {% if stay.checked_out_at %}· Checked out: {{ stay.checked_out_at|date:"Y-m-d H:i" }}{% endif %}
+  </p>
+  <hr class="my-3">
+</div>
+
 <div class="max-w-5xl mx-auto">
 
   <!-- Back Navigation -->
@@ -139,32 +151,37 @@
 
 
               <!-- Status -->
-              <span class="inline-flex self-start items-center px-3 py-1.5 rounded-full text-xs font-bold
-                {% if req.status == 'pending' %}
-                  bg-amber-50 text-amber-700
-                {% elif req.status == 'in_progress' %}
-                  bg-blue-50 text-blue-700
-                {% elif req.status == 'completed' %}
-                  bg-emerald-50 text-emerald-700
-                {% else %}
-                  bg-red-50 text-red-600
-                {% endif %}">
+<span class="inline-flex self-start items-center px-3 py-1.5 rounded-full text-xs font-bold
+  {% if req.status == 'pending' %}
+    bg-amber-50 text-amber-700
+  {% elif req.status == 'in_progress' %}
+    bg-blue-50 text-blue-700
+  {% elif req.status == 'ready' %}
+    bg-purple-50 text-purple-700
+  {% elif req.status == 'delivered' %}
+    bg-emerald-50 text-emerald-700
+  {% elif req.status == 'completed' %}
+    bg-emerald-50 text-emerald-700
+  {% else %}
+    bg-red-50 text-red-600
+  {% endif %}">
 
-                {% if req.status == 'pending' %}
-                  ●
-                {% elif req.status == 'in_progress' %}
-                  ●
-                {% elif req.status == 'completed' %}
-                  ✓
-                {% else %}
-                  ✕
-                {% endif %}
+  {% if req.status == 'pending' %}
+    ●
+  {% elif req.status == 'in_progress' %}
+    ●
+  {% elif req.status == 'ready' %}
+    ●
+  {% elif req.status == 'delivered' %}
+    ✓
+  {% elif req.status == 'completed' %}
+    ✓
+  {% else %}
+    ✕
+  {% endif %}
 
-                <span class="ml-1">{{ req.get_status_display }}</span>
-
-              </span>
-
-            </div>
+  <span class="ml-1">{{ req.get_status_display }}</span>
+</span>
 
 
             <!-- Order Items -->
@@ -193,7 +210,7 @@
                       {{ hotel.currency_symbol }}{{ item.price }}
                     </span>
 
-                    {% if req.status in "pending,in_progress" and stay.status == "active" %}
+                    {% if req.status in "pending,in_progress,ready" and stay.status == "active" %}
 
                       <form method="post"
                             action="{% url 'staff_cancel_order_item' req.id forloop.counter0 %}"
@@ -260,7 +277,7 @@
 
 
             <!-- Cancel Entire Order -->
-            {% if req.status in "pending,in_progress" and stay.status == "active" %}
+            {% if req.status in "pending,in_progress,ready" and stay.status == "active" %}
 
               <form method="post"
                     action="{% url 'staff_cancel_order' req.id %}"
@@ -574,17 +591,25 @@
 
       </div>
 
+      <!-- Print Folio button — outside the checkout form -->
+      <div class="mt-6 max-w-3xl no-print">
+        <button type="button"
+                onclick="window.print()"
+                class="w-full border-2 border-slate-900 text-slate-900 py-3 rounded-xl font-bold mb-3 hover:bg-slate-50 transition">
+          🖨️ Print Folio
+        </button>
+      </div>
+
+      <!-- Checkout form (unchanged) -->
       <form method="post"
             action="{% url 'stay_checkout' stay.id %}"
+            class="no-print"
             onsubmit="return confirm('Are you sure you want to mark this stay as settled and check out the guest?');">
-
         {% csrf_token %}
-
         <button type="submit"
                 class="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl font-bold text-sm transition shadow-sm">
           ✓ Mark Settled &amp; Check Out
         </button>
-
       </form>
 
     </div>
@@ -599,6 +624,20 @@
     </p>
   </div>
 
+</div>
+
+<div class="print-only-footer mt-10">
+  <div class="flex justify-between mt-12 text-sm">
+    <div>
+      <div class="border-t border-slate-400 w-48 pt-1">Guest signature</div>
+    </div>
+    <div>
+      <div class="border-t border-slate-400 w-48 pt-1">Reception signature</div>
+    </div>
+  </div>
+  <p class="text-xs text-center mt-4">
+    Thank you for staying at {{ hotel.name }}.
+  </p>
 </div>
 
 {% endblock %}
