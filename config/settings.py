@@ -20,6 +20,16 @@ SECRET_KEY = env(
 DEBUG = env("DEBUG")
 # DEBUG = True
 
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    
+    SECURE_HSTS_SECONDS = 3600
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+           
+
 
 ALLOWED_HOSTS= env.list(
     "ALLOWED_HOSTS",
