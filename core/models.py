@@ -11,6 +11,15 @@ class Hotel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=150)
     slug = models.SlugField(unique=True)
+    
+    CHIME_CHOICES = [
+            ("chime.mp3", "Classic"),
+            ("chime2.mp3", "Bell"),
+            ("chime3.mp3", "Ding"),
+        ]
+    chime = models.CharField(max_length=50, choices=CHIME_CHOICES, default="chime.mp3")
+    
+    
     wifi_ssid = models.CharField(max_length=100, blank=True)
     wifi_password = models.CharField(max_length=100, blank=True)
     currency_symbol = models.CharField(max_length=5, default="₦")
@@ -31,6 +40,7 @@ class Room(models.Model):
     hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="rooms")
     room_number = models.CharField(max_length=20)
     floor = models.CharField(max_length=20, blank=True)
+
     qr_token = models.CharField(max_length=32, unique=True, default=generate_room_token)
     qr_alias = models.CharField(max_length=40, unique=True, null=True, blank=True, default=generate_room_alias)
     is_active = models.BooleanField(default=True)

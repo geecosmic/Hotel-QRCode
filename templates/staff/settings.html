@@ -262,6 +262,20 @@
       </div>
     </div>
 
+        <!-- Order chime -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
+      <label for="chime" class="block text-sm font-semibold text-slate-700">New order chime</label>
+      <select id="chime" name="chime" class="border border-slate-200 rounded-xl p-3 text-sm">
+        {% for value, label in hotel.CHIME_CHOICES %}
+          <option value="{{ value }}" {% if hotel.chime == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="ml-2 text-sm font-semibold underline"
+              onclick="new Audio('/static/audio/' + document.getElementById('chime').value).play()">
+        ▶ Play
+      </button>
+    </div>
+
     <!-- Save button -->
     <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
       <button type="submit"
@@ -276,7 +290,6 @@
     </div>
 
   </form>
-
   <!-- Guest URL information -->
   <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
     <div class="flex items-start gap-3">

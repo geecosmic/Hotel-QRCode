@@ -110,7 +110,10 @@
 
 
 <!-- New Order Notification -->
-<audio id="chime" src="/static/audio/chime.mp3" preload="auto"></audio>
+{% comment %} <audio id="chime" src="/static/audio/chime.mp3" preload="auto"></audio> {% endcomment %}
+
+<audio id="chime" preload="auto"
+       src="/static/audio/{{ hotel.chime|default:'chime.mp3' }}"></audio>
 
 
 <script>

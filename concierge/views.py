@@ -416,6 +416,7 @@ def staff_orders_board_view(request):
         "cancelled_today": cancelled_today,
         "latest_request_id": str(latest_id) if latest_id else "",
         "active_tab": "orders",
+        "hotel": Hotel.objects.first(),
     })
 
 
@@ -711,6 +712,11 @@ def staff_settings_save(request):
     hotel.wifi_password = wifi_password
     hotel.currency_symbol = currency_symbol or "₦"
     hotel.primary_color = primary_color or "#0F172A"
+    
+    chime = request.POST.get("chime")
+    if chime in dict(Hotel.CHIME_CHOICES):
+        hotel.chime = chime
+    
     hotel.save()
 
     messages.success(request, "Hotel settings updated.")
