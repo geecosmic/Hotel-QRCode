@@ -1,8 +1,11 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 from . import views
+from concierge import views as concierge_views
 
 urlpatterns = [
+    
+    path("login/", concierge_views.rate_limited_login, name="login"),
     # Guest QR portal
     path("h/<slug:hotel_slug>/r/<str:qr_token>/", views.guest_hub_view, name="guest_hub"),
     path("h/<slug:hotel_slug>/r/<str:qr_token>/menu/", views.guest_menu_view, name="guest_menu"),

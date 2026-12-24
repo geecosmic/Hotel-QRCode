@@ -972,8 +972,6 @@ def guest_verify_view(request, hotel_slug, qr_token):
     
 # ---------- CATEGORIES MANAGEMENT ----------
 
-
-
 @login_required
 def staff_categories_list(request):
     hotel = Hotel.objects.first()
@@ -981,20 +979,18 @@ def staff_categories_list(request):
         messages.error(request, "No hotel configured.")
         return redirect("reception_grid")
 
-    # Auto-seed from existing MenuItems if no categories exist yet
-    if not Category.objects.filter(hotel=hotel).exists():
-        existing = (
-            MenuItem.objects.filter(hotel=hotel)
-            .values_list("category", "section")
-            .distinct()
-        )
-        for name, section in existing:
-            if name:
-                Category.objects.get_or_create(
-                    hotel=hotel,
-                    name=name,
-                    defaults={"section": section, "sort_order": 0},
-                )
+    # Add a Category for any menu item category that doesn't have one yet
+    known = {n.lower() for n in Category.objects.filter(hotel=hotel).values_list("name", flat=True)}
+    used = MenuItem.objects.filter(hotel=hotel).values_list("category", "section").distinct()
+
+    for name, section in used:
+        if name and name.lower() not in known:
+            last = Category.objects.filter(hotel=hotel, section=section).order_by("-sort_order").first()
+            Category.objects.create(
+                hotel=hotel, name=name, section=section,
+                sort_order=last.sort_order + 1 if last else 0,
+            )
+            known.add(name.lower())
 
     # Group categories by section, ordered
     cats = list(Category.objects.filter(hotel=hotel).order_by("section", "sort_order", "name"))
@@ -1009,6 +1005,45 @@ def staff_categories_list(request):
         # "active_tab": "menu",
         "active_tab": "categories",
     })
+
+
+
+
+# @login_required
+# def staff_categories_list(request):
+#     hotel = Hotel.objects.first()
+#     if hotel is None:
+#         messages.error(request, "No hotel configured.")
+#         return redirect("reception_grid")
+
+#     # Auto-seed from existing MenuItems if no categories exist yet
+#     if not Category.objects.filter(hotel=hotel).exists():
+#         existing = (
+#             MenuItem.objects.filter(hotel=hotel)
+#             .values_list("category", "section")
+#             .distinct()
+#         )
+#         for name, section in existing:
+#             if name:
+#                 Category.objects.get_or_create(
+#                     hotel=hotel,
+#                     name=name,
+#                     defaults={"section": section, "sort_order": 0},
+#                 )
+
+#     # Group categories by section, ordered
+#     cats = list(Category.objects.filter(hotel=hotel).order_by("section", "sort_order", "name"))
+
+#     grouped = {"food": [], "drinks": [], "services": []}
+#     for c in cats:
+#         grouped.setdefault(c.section, []).append(c)
+
+#     return render(request, "staff/categories_list.html", {
+#         "grouped": grouped,
+#         "hotel": hotel,
+#         # "active_tab": "menu",
+#         "active_tab": "categories",
+#     })
 
 
 @login_required
@@ -1277,4 +1312,62 @@ def staff_reports(request):
         "top_items": sorted(top.values(), key=lambda r: -r["qty"])[:10],
         "owing": owing,
         "active_tab": "reports",
+    })
+
+
+
+# ---------- LOGIN WITH RATE LIMITING ----------
+
+from django.contrib.auth import authenticate, login as auth_login
+from django.core.cache import cache
+from django.contrib.auth.forms import AuthenticationForm
+from django.views.decorators.http import require_http_methods
+
+
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCK_MINUTES = 15
+
+
+@require_http_methods(["GET", "POST"])
+def rate_limited_login(request):
+    """
+    Replacement for Django's default LoginView.
+    Blocks after LOGIN_MAX_ATTEMPTS failed attempts for LOGIN_LOCK_MINUTES minutes
+    per (IP + username) combination.
+    """
+    error_message = None
+
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        password = request.POST.get("password") or ""
+
+        # Build a cache key from the client IP + username
+        client_ip = (
+            request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+            or request.META.get("REMOTE_ADDR", "unknown")
+        )
+        cache_key = f"login_attempts:{client_ip}:{username.lower()}"
+
+        attempts = cache.get(cache_key, 0)
+
+        if attempts >= LOGIN_MAX_ATTEMPTS:
+            error_message = (
+                f"Too many failed attempts. Try again in {LOGIN_LOCK_MINUTES} minutes."
+            )
+        else:
+            user = authenticate(request, username=username, password=password)
+            if user is not None and user.is_active:
+                # Success → log in + clear attempts
+                cache.delete(cache_key)
+                auth_login(request, user)
+                next_url = request.POST.get("next") or request.GET.get("next") or "reception_grid"
+                return redirect(next_url)
+            else:
+                # Failure → increment counter
+                cache.set(cache_key, attempts + 1, timeout=LOGIN_LOCK_MINUTES * 60)
+                error_message = "Wrong username or password."
+
+    return render(request, "staff/login.html", {
+        "error_message": error_message,
+        "next": request.GET.get("next", ""),
     })

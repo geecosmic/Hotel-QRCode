@@ -21,14 +21,13 @@ DEBUG = env("DEBUG")
 # DEBUG = True
 
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "hotelqr.pythonanywhere.com","192.168.18.2"]
+ALLOWED_HOSTS= env.list(
+    "ALLOWED_HOSTS",
+    default=["localhost", "127.0.0.1", "192.168.18.2",]
+)
 
 
 
-# ALLOWED_HOSTS = env.list(
-#     "ALLOWED_HOSTS",
-#     default=["localhost", "127.0.0.1", "192.168.18.2",]
-# )
 
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
@@ -141,6 +140,75 @@ STORAGES = {
     },
 }
 
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "hotel-login-lockout",
+    }
+}
+
+# ================ LOGGING ================
+import os
+
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+# ---- Email settings (optional — only used if ADMIN_EMAIL is set in .env) ----
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
+
+ADMIN_EMAIL = env("ADMIN_EMAIL", default="")
+ADMINS = [("Admin", ADMIN_EMAIL)] if ADMIN_EMAIL else []
+
+# ---- Logging configuration ----
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {module} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "file": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(LOG_DIR / "django.log"),
+            "maxBytes": 5 * 1024 * 1024,   # 5 MB per file
+            "backupCount": 5,              # keep last 5 files
+            "formatter": "verbose",
+        },
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "root": {
+        "handlers": ["file", "console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["file", "console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "concierge": {
+            "handlers": ["file", "console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
+
+
+
 # Media files
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -159,119 +227,3 @@ LOGOUT_REDIRECT_URL = "login"
 
 
 
-
-
-# """
-# Django settings for hotel_concierge project.
-# """
-# import os
-# from pathlib import Path
-
-# import dj_database_url # type: ignore
-# from django.core.management.utils import get_random_secret_key
-
-# BASE_DIR = Path(__file__).resolve().parent.parent
-
-# # --- SECRET KEY ---
-# SECRET_KEY = os.environ.get("SECRET_KEY") or get_random_secret_key()
-
-# # --- DEBUG ---
-# DEBUG = os.environ.get("DEBUG", "True") == "True"
-
-# # --- ALLOWED HOSTS ---
-# ALLOWED_HOSTS = [
-#     h.strip()
-#     for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
-#     if h.strip()
-# ]
-
-# # --- CSRF TRUSTED ORIGINS (needed for HTTPS + POST forms on Render) ---
-# CSRF_TRUSTED_ORIGINS = [
-#     o.strip()
-#     for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
-#     if o.strip()
-# ]
-
-# INSTALLED_APPS = [
-#     "django.contrib.admin",
-#     "django.contrib.auth",
-#     "django.contrib.contenttypes",
-#     "django.contrib.sessions",
-#     "django.contrib.messages",
-#     "django.contrib.staticfiles",
-#     "core",
-#     "concierge",
-# ]
-
-# MIDDLEWARE = [
-#     "django.middleware.security.SecurityMiddleware",
-#     "whitenoise.middleware.WhiteNoiseMiddleware",
-#     "django.contrib.sessions.middleware.SessionMiddleware",
-#     "django.middleware.common.CommonMiddleware",
-#     "django.middleware.csrf.CsrfViewMiddleware",
-#     "django.contrib.auth.middleware.AuthenticationMiddleware",
-#     "django.contrib.messages.middleware.MessageMiddleware",
-#     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-# ]
-
-# ROOT_URLCONF = "config.urls"
-
-# TEMPLATES = [
-#     {
-#         "BACKEND": "django.template.backends.django.DjangoTemplates",
-#         "DIRS": [BASE_DIR / "templates"],
-#         "APP_DIRS": True,
-#         "OPTIONS": {
-#             "context_processors": [
-#                 "django.template.context_processors.debug",
-#                 "django.template.context_processors.request",
-#                 "django.contrib.auth.context_processors.auth",
-#                 "django.contrib.messages.context_processors.messages",
-#             ],
-#         },
-#     },
-# ]
-
-# WSGI_APPLICATION = "config.wsgi.application"
-
-# # --- DATABASE ---
-# DATABASE_URL = os.environ.get("DATABASE_URL")
-# if DATABASE_URL:
-#     DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)}
-# else:
-#     DATABASES = {
-#         "default": {
-#             "ENGINE": "django.db.backends.sqlite3",
-#             "NAME": BASE_DIR / "db.sqlite3",
-#         }
-#     }
-
-# AUTH_PASSWORD_VALIDATORS = [
-#     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-#     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-#     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-#     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
-# ]
-
-# LANGUAGE_CODE = "en-us"
-# TIME_ZONE = "Africa/Lagos"
-# USE_I18N = True
-# USE_TZ = True
-
-# STATIC_URL = "static/"
-# STATIC_ROOT = BASE_DIR / "staticfiles"
-# STATICFILES_DIRS = [BASE_DIR / "static"]
-
-# MEDIA_URL = "/media/"
-# MEDIA_ROOT = BASE_DIR / "media"
-
-# STORAGES = {
-#     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-#     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-# }
-
-# DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-# LOGIN_URL = "login"
-# LOGIN_REDIRECT_URL = "reception_grid"
-# LOGOUT_REDIRECT_URL = "login"

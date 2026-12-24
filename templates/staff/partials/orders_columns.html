@@ -94,10 +94,10 @@
         </div>
         <div>
           {% if req.handled_by %}
-  <p class="text-xs text-slate-400 mt-1">
-    Handled by {{ req.handled_by.username }}
-  </p>
-{% endif %}
+            <p class="text-xs text-slate-400 mb-2">
+              Handled by {{ req.handled_by.username }}
+            </p>
+          {% endif %}
         </div>
         
         <button type="button"
@@ -160,7 +160,7 @@
               hx-target="#orders-board"
               hx-swap="innerHTML"
               class="w-full bg-purple-600 text-white rounded-lg py-2 text-sm font-semibold">
-        Mark Ready
+          Mark Delivered
       </button>
     </div>
   {% empty %}
