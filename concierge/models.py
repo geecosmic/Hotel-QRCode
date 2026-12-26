@@ -71,3 +71,19 @@ def generate_order_number(hotel):
         counter.last_number += 1
         counter.save(update_fields=["last_number"])
         return f"ORD-{counter.last_number:04d}"           
+    
+    
+    
+    
+class OrderAudit(models.Model):
+    """A record of every cancellation, removed item and void."""
+    order = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="audits")
+    action = models.CharField(max_length=20)
+    detail = models.CharField(max_length=200, blank=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    reason = models.CharField(max_length=200, blank=True)
+    user = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]    

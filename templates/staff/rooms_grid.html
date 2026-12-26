@@ -329,6 +329,24 @@
 
         {% csrf_token %}
 
+        <button 
+            type="button" 
+            style="background-color: #000000; color: #ffffff;"
+            onmouseover="this.style.backgroundColor='#3b0764'"
+            onmouseout="this.style.backgroundColor='#000000'"
+            class="w-full mb-4 px-5 py-3 rounded-xl !bg-black hover:!bg-purple-950 !text-white text-sm font-bold tracking-wide active:scale-[0.98] shadow-md shadow-black/20 hover:shadow-lg hover:shadow-purple-900/40 border border-neutral-800 hover:border-purple-700 focus:outline-none focus:ring-4 focus:ring-purple-500/50 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+            onclick="location.href = document.getElementById('checkin-form').getAttribute('action').replace('checkin/', 'register/')"
+            >
+            <span class="text-base leading-none">📋</span>
+            <span>Full registration (lodging)</span>
+        </button>
+
+
+        {% comment %} <button type="button" class="w-full mb-4 border border-slate-900 rounded-xl py-3 text-sm font-bold"
+        onclick="location.href = document.getElementById('checkin-form').getAttribute('action').replace('checkin/', 'register/')">
+  📋 Full registration (lodging)
+       </button> {% endcomment %}
+
         <!-- Modal Header -->
         <div class="flex items-start justify-between gap-3 mb-6">
 

@@ -1,7 +1,8 @@
 import uuid
 from django.db import models
 from django.utils.crypto import get_random_string
-
+from django.core.validators import MinValueValidator
+from django.utils import timezone
 
 def generate_room_token():
     return f"rm-{get_random_string(10).lower()}"
@@ -75,6 +76,9 @@ class StaySession(models.Model):
             .aggregate(models.Sum("total_amount"))["total_amount__sum"]
             or 0
         )
+        registration = getattr(self, "registration", None)
+        if registration:
+            total += registration.room_charge
         self.total_billed = total
         self.save(update_fields=["total_billed"])
         
@@ -153,3 +157,55 @@ class Category(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.section})"    
+    
+    
+    
+class GuestRegistration(models.Model):
+    """Full lodging details. Stays from quick check-in have none."""
+    stay = models.OneToOneField(StaySession, on_delete=models.CASCADE, related_name="registration")
+
+    title = models.CharField(max_length=10, blank=True)
+    first_name = models.CharField(max_length=60)
+    last_name = models.CharField(max_length=60)
+    gender = models.CharField(max_length=10, blank=True, choices=[("Female", "Female"), ("Male", "Male")])
+    date_of_birth = models.DateField(blank=True, null=True)
+    nationality = models.CharField(max_length=60, default="Nigerian")
+
+    phone = models.CharField(max_length=30)
+    email = models.EmailField(blank=True)
+    address = models.TextField("Home address")
+
+    id_type = models.CharField("ID type", max_length=30, choices=[
+        ("National ID", "National ID"), ("Passport", "Passport"),
+        ("Driver's licence", "Driver's licence"), ("Voter's card", "Voter's card")])
+    id_number = models.CharField("ID number", max_length=50)
+
+    expected_departure = models.DateField(blank=True, null=True)
+    adults = models.PositiveSmallIntegerField(default=1)
+    children = models.PositiveSmallIntegerField(default=0)
+    nightly_rate = models.DecimalField("Room rate per night", max_digits=8, decimal_places=2,
+                                       validators=[MinValueValidator(0)])
+    purpose_of_visit = models.CharField(max_length=100, blank=True)
+    arriving_from = models.CharField(max_length=100, blank=True)
+    going_to = models.CharField(max_length=100, blank=True)
+
+    next_of_kin_name = models.CharField(max_length=120, blank=True)
+    next_of_kin_phone = models.CharField(max_length=30, blank=True)
+
+    company = models.CharField(max_length=100, blank=True)
+    vehicle_plate = models.CharField(max_length=20, blank=True)
+    notes = models.TextField(blank=True)
+
+    nights_billed = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def nights(self):
+        end = self.stay.checked_out_at or timezone.now()
+        days = (timezone.localdate(end) - timezone.localdate(self.stay.checked_in_at)).days
+        return max(days, 1)
+
+    @property
+    def room_charge(self):
+        return self.nightly_rate * self.nights    

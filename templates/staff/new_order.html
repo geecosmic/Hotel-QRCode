@@ -1,0 +1,29 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Add order{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <h2 class="text-xl font-bold mb-1">Add order</h2>
+  <p class="text-sm text-slate-500 mb-4">Room {{ stay.room.room_number }}, {{ stay.guest_name }}</p>
+
+  <form method="post" class="space-y-4"
+        onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+    {% csrf_token %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      {% for item in items %}
+        {% ifchanged item.category %}<h3 class="font-bold mt-4 mb-1">{{ item.category }}</h3>{% endifchanged %}
+        <label class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 text-sm">
+          <span>{{ item.name }} ({{ hotel.currency_symbol }}{{ item.price }})</span>
+          <input type="number" name="qty_{{ item.id }}" min="0" max="50" inputmode="numeric"
+                 placeholder="0" class="w-20 border border-slate-300 rounded-xl p-2 text-center">
+        </label>
+      {% empty %}
+        <p class="text-sm text-slate-500">No available menu items.</p>
+      {% endfor %}
+    </div>
+    <textarea name="special_instructions" rows="2" placeholder="Special instructions"
+              class="w-full border border-slate-300 rounded-xl p-3 text-sm"></textarea>
+    <button type="submit" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold">Place order</button>
+    <a href="{% url 'stay_folio' stay.id %}" class="block text-center text-sm underline">Cancel</a>
+  </form>
+</div>
+{% endblock %}

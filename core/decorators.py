@@ -51,7 +51,7 @@ def superuser_required(view_func):
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_superuser:
-            messages.error(request, "Only the admin can access that page.")
+            messages.error(request, "Only the Admin can access that page.")
             return redirect("reception_grid")
         return view_func(request, *args, **kwargs)
     return wrapper

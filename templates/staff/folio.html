@@ -261,6 +261,20 @@
             {% endif %}
 
 
+            {% if request.user.is_superuser %}{% if req.status == "delivered" or req.status == "completed" %}
+              <details class="no-print mt-3">
+                <summary class="cursor-pointer text-sm font-bold text-red-700">Void this order</summary>
+                <form method="post" action="{% url 'staff_void_order' req.id %}" class="mt-2 flex flex-wrap gap-2"
+                      onsubmit="return confirm('Void this order and remove it from the bill?');">
+                  {% csrf_token %}
+                  <input name="reason" required maxlength="180" placeholder="Reason"
+                        class="flex-1 border border-slate-300 rounded-xl p-2 text-sm">
+                  <button type="submit" class="bg-red-600 text-white rounded-xl px-4 py-2 text-sm font-bold">Void</button>
+                </form>
+              </details>
+            {% endif %}{% endif %}
+
+
             <!-- Order Total -->
             <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100">
 
@@ -347,6 +361,16 @@
 
 
     <div class="p-5 sm:p-6">
+
+      {% if stay.registration %}
+        <p class="text-sm mb-4">
+          Room charge: {{ stay.registration.nights }} night(s) × {{ hotel.currency_symbol }}{{ stay.registration.nightly_rate }}
+          = <strong>{{ hotel.currency_symbol }}{{ stay.registration.room_charge }}</strong> (included in total)
+          {% if request.user.is_superuser %}
+            <a class="underline ml-2 no-print" href="{% url 'registration_record' stay.id %}">View registration</a>
+          {% endif %}
+        </p>
+      {% endif %}
 
       <!-- Financial Overview -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -475,12 +499,22 @@
 
 
             <!-- Submit -->
-            <div class="sm:col-span-2">
-              <button type="submit"
-                      class="btn-brand w-full py-3.5 rounded-xl font-bold text-sm shadow-sm hover:opacity-90 transition">
-                ✓ Record Payment
-              </button>
-            </div>
+          <div class="sm:col-span-2">
+        <button 
+          type="submit" 
+          style="background-color: #000000; color: #ffffff;"
+          onmouseover="this.style.backgroundColor='#3b0764'"
+          onmouseout="this.style.backgroundColor='#000000'"
+          class="w-full py-4 px-6 rounded-xl font-extrabold text-lg tracking-wide !text-white !bg-black hover:!bg-purple-950 active:scale-[0.98] shadow-lg shadow-black/25 hover:shadow-xl hover:shadow-purple-900/40 border border-neutral-800 hover:border-purple-700 focus:outline-none focus:ring-4 focus:ring-purple-500/50 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span class="text-xl leading-none font-black text-purple-400">✓</span>
+          <span>Record Payment</span>
+        </button>
+      </div>
+
+
+
+
 
           </form>
 
@@ -566,6 +600,18 @@
     </div>
 
   </div>
+
+
+  {% comment %} Manual order entry for this guest's stay is available below. This allows staff to add orders directly to the folio without using the QR code ordering system. {% endcomment %}
+
+  {% if stay.status == "active" %}
+    <a href="{% url 'staff_new_order' stay.id %}"
+       class="no-print block text-center bg-slate-900 text-white py-4 rounded-xl font-bold text-sm mb-6">
+      ➕ Add order for this guest
+    </a>
+  {% endif %}
+  
+
 
 
   <!-- Checkout -->

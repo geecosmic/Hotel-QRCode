@@ -27,4 +27,19 @@
     {% empty %}<p class="text-sm text-slate-400">Nothing outstanding.</p>{% endfor %}
   </div>
 </div>
+
+<div class="bg-white border rounded-2xl p-5 mt-4">
+  <h3 class="font-bold mb-3">Cancelled and voided</h3>
+  {% for a in audit %}
+    <p class="py-2 border-b text-sm">
+      <strong>{{ a.action }}</strong>: {{ a.order.order_number }}, Room {{ a.order.room.room_number }}
+      {% if a.detail %}({{ a.detail }}){% endif %}, {{ hotel.currency_symbol }}{{ a.amount }}<br>
+      <span class="text-slate-500">{{ a.user.username }}, {{ a.created_at|date:"d M H:i" }}: {{ a.reason }}</span>
+    </p>
+  {% empty %}
+    <p class="text-sm text-slate-400">Nothing in this period.</p>
+  {% endfor %}
+</div>
+
+
 {% endblock %}

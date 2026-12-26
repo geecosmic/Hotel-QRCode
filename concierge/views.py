@@ -18,13 +18,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core.decorators import (COOKIE_MAX_AGE, COOKIE_NAME, superuser_required,
                              valid_room_session)
 from core.models import Category, Hotel, MenuItem, Payment, Room, StaySession
 
-from .models import ServiceRequest, generate_order_number
+from .models import OrderAudit, ServiceRequest, generate_order_number
 
 
 def _parse_money(raw):
@@ -1217,6 +1218,11 @@ def staff_cancel_order(request, req_id):
     req.cancelled_at = timezone.now()
     req.handled_by = request.user
     req.save(update_fields=["status", "cancel_reason", "cancelled_at", "handled_by"])
+    
+    OrderAudit.objects.create(order=req, action="Cancelled", amount=req.total_amount,
+                            reason=reason[:200], user=request.user)
+
+    
     messages.success(request, f"Order for Room {req.room.room_number} cancelled.")
 
     # Return to folio if it came from the folio, else board
@@ -1249,6 +1255,12 @@ def staff_cancel_order_item(request, req_id, item_index):
     removed = req.items.pop(idx)
     reason = request.POST.get("reason", "").strip() or "Item out of stock"
 
+    OrderAudit.objects.create(
+        order=req, action="Item removed", user=request.user, reason=reason[:200],
+        detail=f"{removed.get('qty')} x {removed.get('name')}",
+        amount=Decimal(str(removed.get("price", 0))) * int(removed.get("qty", 1)),
+    )
+    
     if not req.items:
         # All items removed — cancel the whole order
         req.status = "cancelled"
@@ -1316,6 +1328,8 @@ def staff_reports(request):
         "collected": sum(by_method.values(), Decimal("0")),
         "by_method": [(label, by_method.get(key, 0)) for key, label in Payment.METHOD_CHOICES],
         "top_items": sorted(top.values(), key=lambda r: -r["qty"])[:10],
+        "audit": OrderAudit.objects.filter(created_at__date__gte=start)
+            .select_related("order__room", "user"),
         "owing": owing,
         "active_tab": "reports",
     })
@@ -1334,46 +1348,161 @@ LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCK_MINUTES = 15
 
 
+
+from django.conf import settings
+from django.contrib.auth import authenticate, login as auth_login
+from django.core.cache import cache
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods
+
+@sensitive_post_parameters("password")
+@csrf_protect
 @require_http_methods(["GET", "POST"])
 def rate_limited_login(request):
-    """
-    Replacement for Django's default LoginView.
-    Blocks after LOGIN_MAX_ATTEMPTS failed attempts for LOGIN_LOCK_MINUTES minutes
-    per (IP + username) combination.
-    """
     error_message = None
 
     if request.method == "POST":
         username = (request.POST.get("username") or "").strip()
         password = request.POST.get("password") or ""
 
-        # Build a cache key from the client IP + username
-        client_ip = (
-            request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
-            or request.META.get("REMOTE_ADDR", "unknown")
-        )
-        cache_key = f"login_attempts:{client_ip}:{username.lower()}"
+        # Use REMOTE_ADDR directly unless configured behind a trusted proxy
+        client_ip = request.META.get("REMOTE_ADDR", "unknown")
+        client_ip = request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "unknown")
 
-        attempts = cache.get(cache_key, 0)
+        ip_key = f"login_attempts:ip:{client_ip}"
+        user_key = f"login_attempts:user:{username.lower()}"
 
-        if attempts >= LOGIN_MAX_ATTEMPTS:
+        ip_attempts = cache.get(ip_key, 0)
+        user_attempts = cache.get(user_key, 0)
+
+        if ip_attempts >= LOGIN_MAX_ATTEMPTS * 3 or user_attempts >= LOGIN_MAX_ATTEMPTS:
             error_message = (
                 f"Too many failed attempts. Try again in {LOGIN_LOCK_MINUTES} minutes."
             )
         else:
             user = authenticate(request, username=username, password=password)
             if user is not None and user.is_active:
-                # Success → log in + clear attempts
-                cache.delete(cache_key)
+                cache.delete_many([ip_key, user_key])
                 auth_login(request, user)
-                next_url = request.POST.get("next") or request.GET.get("next") or "reception_grid"
+
+                # Safely validate the redirect target
+                next_url = request.POST.get("next") or request.GET.get("next")
+                if not next_url or not url_has_allowed_host_and_scheme(
+                    url=next_url,
+                    allowed_hosts={request.get_host()},
+                    require_https=request.is_secure(),
+                ):
+                    next_url = "reception_grid"
+
                 return redirect(next_url)
             else:
-                # Failure → increment counter
-                cache.set(cache_key, attempts + 1, timeout=LOGIN_LOCK_MINUTES * 60)
+                timeout = LOGIN_LOCK_MINUTES * 60
+                # Initialize keys atomically if missing, then increment
+                cache.add(ip_key, 0, timeout=timeout)
+                cache.add(user_key, 0, timeout=timeout)
+                cache.incr(ip_key)
+                cache.incr(user_key)
                 error_message = "Wrong username or password."
 
-    return render(request, "staff/login.html", {
-        "error_message": error_message,
-        "next": request.GET.get("next", ""),
+    return render(
+        request,
+        "staff/login.html",
+        {
+            "error_message": error_message,
+            "next": request.GET.get("next", ""),
+        },
+    )
+
+@login_required
+def staff_new_order(request, stay_id):
+    """Reception enters an order for a guest who phoned or walked in."""
+    stay = get_object_or_404(StaySession, id=stay_id, status="active")
+    items = MenuItem.objects.filter(hotel=stay.hotel, is_available=True).order_by(
+        "section", "category", "name")
+
+    if request.method == "POST":
+        lines, total = [], Decimal("0")
+        for item in items:
+            try:
+                qty = min(int(request.POST.get(f"qty_{item.id}") or 0), 50)
+            except ValueError:
+                continue
+            if qty > 0:
+                lines.append({"id": str(item.id), "name": item.name,
+                              "qty": qty, "price": str(item.price)})
+                total += item.price * qty
+
+        if lines:
+            note = request.POST.get("special_instructions", "").strip()
+            ServiceRequest.objects.create(
+                hotel=stay.hotel, room=stay.room, stay_session=stay,
+                order_number=generate_order_number(stay.hotel),
+                items=lines, total_amount=total, handled_by=request.user,
+                special_instructions=f"[Entered by {request.user.username}] {note}".strip(),
+            )
+            messages.success(request, "Order added.")
+            return redirect("stay_folio", stay_id=stay.id)
+
+        messages.error(request, "Enter a quantity for at least one item.")
+
+    return render(request, "staff/new_order.html", {
+        "stay": stay, "items": items, "hotel": stay.hotel, "active_tab": "orders",
     })
+    
+    
+    
+    
+
+# @require_http_methods(["GET", "POST"])
+# def rate_limited_login(request):
+#     """
+#     Replacement for Django's default LoginView.
+#     Blocks after LOGIN_MAX_ATTEMPTS failed attempts for LOGIN_LOCK_MINUTES minutes
+#     per (IP + username) combination.
+#     """
+#     error_message = None
+
+#     if request.method == "POST":
+#         username = (request.POST.get("username") or "").strip()
+#         password = request.POST.get("password") or ""
+
+#         # Build a cache key from the client IP + username
+#         client_ip = (
+#             request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip()  # changed
+#             or request.META.get("REMOTE_ADDR", "unknown")
+#         )
+#         cache_key = f"login_attempts:{client_ip}:{username.lower()}"
+
+#         attempts = cache.get(cache_key, 0)
+
+#         if attempts >= LOGIN_MAX_ATTEMPTS:
+#             error_message = (
+#                 f"Too many failed attempts. Try again in {LOGIN_LOCK_MINUTES} minutes."
+#             )
+#         else:
+#             user = authenticate(request, username=username, password=password)
+#             if user is not None and user.is_active:
+#                 # Success → log in + clear attempts
+#                 cache.delete(cache_key)
+#                 auth_login(request, user)
+#                 # changed: only follow "next" if it stays on this site
+#                 next_url = request.POST.get("next") or request.GET.get("next")
+#                 if not url_has_allowed_host_and_scheme(
+#                         next_url, allowed_hosts={request.get_host()},
+#                         require_https=request.is_secure()):
+#                     next_url = "reception_grid"
+#                 return redirect(next_url)
+#             else:
+#                 # Failure → increment counter
+#                 cache.set(cache_key, attempts + 1, timeout=LOGIN_LOCK_MINUTES * 60)
+#                 error_message = "Wrong username or password."
+
+#     return render(request, "staff/login.html", {
+#         "error_message": error_message,
+#         "next": request.GET.get("next", ""),
+#     })
+
+

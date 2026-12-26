@@ -1,0 +1,28 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Guest registration{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-3xl p-5 sm:p-7">
+  {% if rows %}
+    <h2 class="text-xl font-bold mb-4">Registration record</h2>
+    {% for label, value in rows %}
+      <p class="flex justify-between gap-4 py-2 border-b border-slate-100 text-sm">
+        <span class="text-slate-500">{{ label }}</span><span class="font-semibold text-right">{{ value }}</span></p>
+    {% endfor %}
+    <a class="block mt-4 text-sm underline" href="{% url 'stay_folio' stay.id %}">Back to folio</a>
+  {% else %}
+    <h2 class="text-xl font-bold mb-4">Register guest, Room {{ room.room_number }}</h2>
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="grid sm:grid-cols-2 gap-4">
+        {% for field in form %}
+          <label class="block text-sm font-semibold">{{ field.label }}{% if field.field.required %} *{% endif %}
+            {{ field }}
+            <span class="block text-red-600 font-normal">{{ field.errors|join:", " }}</span></label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="w-full mt-5 bg-slate-900 text-white rounded-xl py-4 font-bold">Register and check in</button>
+      <a class="block text-center mt-3 text-sm underline" href="{% url 'reception_grid' %}">Cancel</a>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

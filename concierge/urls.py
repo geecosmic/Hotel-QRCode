@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
-from . import views
+# from . import views
+from . import views, voids, lodging
 from concierge import views as concierge_views
 
 urlpatterns = [
@@ -87,6 +88,14 @@ urlpatterns = [
          views.staff_cancel_order, name="staff_cancel_order"),
     path("reception/orders/<uuid:req_id>/items/<int:item_index>/cancel/",
          views.staff_cancel_order_item, name="staff_cancel_order_item"),
+    
+    # Staff Enter's Order Manually===
+    path("reception/stays/<uuid:stay_id>/order/", views.staff_new_order, name="staff_new_order"),
+    
+    path("reception/orders/<uuid:req_id>/void/", voids.staff_void_order, name="staff_void_order"),
+    
+    path("reception/rooms/<uuid:room_id>/register/", lodging.register_guest, name="register_guest"),
+    path("reception/stays/<uuid:stay_id>/registration/", lodging.registration_record, name="registration_record"),
     
     
     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),

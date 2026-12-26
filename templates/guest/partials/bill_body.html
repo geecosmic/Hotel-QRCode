@@ -229,6 +229,10 @@
 
       </div>
 
+      {% if stay.registration %}
+        <p class="text-sm py-2">Includes room: {{ stay.registration.nights }} night(s),
+          {{ hotel.currency_symbol }}{{ stay.registration.room_charge }}</p>
+      {% endif %}
 
       <!-- Total Charges -->
       <div class="flex items-center justify-between py-3">
