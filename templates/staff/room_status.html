@@ -1,0 +1,354 @@
+
+{% extends "staff/base_staff.html" %}
+
+{% block title %}Room Status Management{% endblock %}
+
+{% block content %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-2">
+        <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+        Housekeeping & Maintenance
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        Room Status
+      </h2>
+
+      <p class="text-sm text-slate-500 mt-2">
+        Monitor room conditions, report maintenance issues and manage housekeeping.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+      <span class="text-xl">🏨</span>
+      <div>
+        <p class="text-xs text-slate-400 font-medium">Total Rooms</p>
+        <p class="text-lg font-extrabold text-slate-800">{{ rooms|length }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Information Banner -->
+  <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-3">
+    <div class="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center flex-shrink-0">
+      <span class="text-lg">💡</span>
+    </div>
+    <div>
+      <p class="text-sm font-bold text-indigo-900">Room management guide</p>
+      <p class="text-xs sm:text-sm text-indigo-700 mt-1 leading-relaxed">
+        Select a room condition, add a note describing any issue and save your changes.
+        Keep room information updated to help reception and housekeeping work efficiently.
+      </p>
+    </div>
+  </div>
+
+  <!-- Room List Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h3 class="text-base font-bold text-slate-800">All Rooms</h3>
+      <p class="text-xs text-slate-400 mt-1">Manage individual room conditions below.</p>
+    </div>
+
+    <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">
+      {{ rooms|length }} Rooms
+    </span>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex flex-wrap gap-2">
+    <button type="button"
+            data-filter="all"
+            class="room-filter px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold transition">
+      All Rooms
+    </button>
+
+    <button type="button"
+            data-filter="maintenance"
+            class="room-filter px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold transition">
+      🔴 Under Maintenance
+    </button>
+
+    <button type="button"
+            data-filter="cleaning"
+            class="room-filter px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold transition">
+      🟡 Cleaning
+    </button>
+  </div>
+
+  <p id="no-match" class="text-sm text-slate-500 py-4 text-center" hidden>
+    No rooms found in this category.
+  </p>
+
+  <!-- Room Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+    {% for room in rooms %}
+
+      <form method="post"
+            data-status="{{ room.status }}"
+            class="group border-2 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200
+            {% if room.status == 'maintenance' %}
+              !bg-red-50 !border-red-300
+            {% elif room.status == 'cleaning' %}
+              !bg-amber-50 !border-amber-300
+            {% else %}
+              bg-white border-slate-200
+            {% endif %}">
+
+        {% csrf_token %}
+        <input type="hidden" name="room_id" value="{{ room.id }}">
+
+        <!-- Card Header -->
+        <div class="p-4 sm:p-5">
+
+          <div class="flex items-start justify-between gap-3">
+
+            <div class="flex items-center gap-3">
+
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl
+                {% if room.status == 'maintenance' %}
+                  bg-red-100
+                {% elif room.status == 'cleaning' %}
+                  bg-amber-100
+                {% else %}
+                  bg-slate-100
+                {% endif %}">
+                🚪
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500 font-medium uppercase tracking-wide">
+                  Room Number
+                </p>
+
+                <h4 class="text-xl font-extrabold text-slate-900">
+                  {{ room.room_number }}
+                </h4>
+              </div>
+
+            </div>
+
+            <!-- Current Room Condition -->
+            {% if room.status == "available" %}
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                No Issues
+              </span>
+
+            {% elif room.status == "maintenance" %}
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-100 text-red-700 text-xs font-bold border border-red-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                Under Maintenance
+              </span>
+
+            {% elif room.status == "cleaning" %}
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                Cleaning
+              </span>
+
+            {% else %}
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                {{ room.get_status_display }}
+              </span>
+
+            {% endif %}
+
+          </div>
+
+          <!-- Occupancy Information -->
+          <div class="mt-5 p-3 rounded-xl
+            {% if room.active_stay %}
+              bg-blue-50 border border-blue-100
+            {% else %}
+              bg-emerald-50 border border-emerald-100
+            {% endif %}">
+
+            {% if room.active_stay %}
+
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🛏️</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-blue-700">Currently Occupied</p>
+                  <p class="text-sm font-semibold text-blue-900 truncate">
+                    {{ room.active_stay.guest_name }}
+                  </p>
+                </div>
+              </div>
+
+            {% else %}
+
+              <div class="flex items-center gap-2">
+                <span class="text-lg">✓</span>
+                <div>
+                  <p class="text-xs font-bold text-emerald-700">Room Availability</p>
+                  <p class="text-sm font-semibold text-emerald-900">
+                    Currently Vacant
+                  </p>
+                </div>
+              </div>
+
+            {% endif %}
+
+          </div>
+
+          <!-- Status Selection -->
+          <div class="mt-5 space-y-2">
+
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">
+              Room Condition
+            </label>
+
+            <select name="status"
+                    class="w-full border border-slate-200 bg-white/80 rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer">
+
+              {% for value, label in choices %}
+                <option value="{{ value }}" {% if room.status == value %}selected{% endif %}>
+                  {% if value == "available" %}
+                    ✓ No Issues
+                  {% else %}
+                    {{ label }}
+                  {% endif %}
+                </option>
+              {% endfor %}
+
+            </select>
+
+          </div>
+
+          <!-- Notes -->
+          <div class="mt-4 space-y-2">
+
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">
+              Maintenance / Housekeeping Notes
+            </label>
+
+            <input
+              type="text"
+              name="note"
+              value="{{ room.status_note }}"
+              maxlength="120"
+              placeholder="e.g. AC faulty, bathroom needs cleaning..."
+              class="w-full border border-slate-200 bg-white/80 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+
+          </div>
+
+        </div>
+
+        <!-- Card Footer -->
+        <div class="px-4 sm:px-5 py-3 border-t border-slate-200/80 flex items-center justify-between gap-3">
+
+          <span class="text-xs text-slate-500 font-medium">
+            Room #{{ room.room_number }}
+          </span>
+
+          <button type="submit"
+                  class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl px-5 py-2.5 text-sm font-bold shadow-sm hover:shadow-md transition-all duration-200">
+
+            <span>Save Changes</span>
+            <span>→</span>
+
+          </button>
+
+        </div>
+
+      </form>
+
+    {% empty %}
+
+      <!-- Empty State -->
+      <div class="col-span-full bg-white border border-slate-200 border-dashed rounded-2xl py-16 px-6 text-center">
+
+        <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-3xl">
+          🏨
+        </div>
+
+        <h3 class="text-lg font-bold text-slate-800 mt-5">
+          No Rooms Available
+        </h3>
+
+        <p class="text-sm text-slate-500 mt-2 max-w-sm mx-auto">
+          There are currently no rooms registered in the system.
+          Add rooms to begin managing housekeeping and maintenance.
+        </p>
+
+      </div>
+
+    {% endfor %}
+
+  </div>
+
+  <!-- Bottom Note -->
+  {% if rooms %}
+    <div class="flex items-center gap-2 text-xs text-slate-400 pt-2">
+      <span>🔒</span>
+      <p>Room status updates are saved securely through the staff portal.</p>
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- Room Filter Script -->
+<script>
+(function () {
+
+  const buttons = document.querySelectorAll(".room-filter");
+  const cards = document.querySelectorAll("form[data-status]");
+  const noMatch = document.getElementById("no-match");
+
+  function show(filter) {
+
+    let visible = 0;
+
+    cards.forEach(card => {
+
+      const matches = filter === "all" || card.dataset.status === filter;
+
+      card.hidden = !matches;
+
+      if (matches) visible++;
+
+    });
+
+    buttons.forEach(button => {
+
+      const active = button.dataset.filter === filter;
+
+      button.classList.toggle("bg-slate-900", active);
+      button.classList.toggle("text-white", active);
+      button.classList.toggle("border-slate-900", active);
+
+      button.classList.toggle("bg-white", !active);
+      button.classList.toggle("text-slate-600", !active);
+
+    });
+
+    noMatch.hidden = visible > 0;
+
+    sessionStorage.setItem("roomFilter", filter);
+
+  }
+
+  buttons.forEach(button => {
+
+    button.addEventListener("click", function () {
+      show(this.dataset.filter);
+    });
+
+  });
+
+  show(sessionStorage.getItem("roomFilter") || "all");
+
+})();
+</script>
+
+{% endblock %}

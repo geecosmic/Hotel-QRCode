@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 # from . import views
-from . import views, voids, lodging
+from . import views, voids, lodging, room_status
 from concierge import views as concierge_views
 
 urlpatterns = [
@@ -96,6 +96,8 @@ urlpatterns = [
     
     path("reception/rooms/<uuid:room_id>/register/", lodging.register_guest, name="register_guest"),
     path("reception/stays/<uuid:stay_id>/registration/", lodging.registration_record, name="registration_record"),
+    
+    path("reception/room-status/", room_status.room_status_page, name="room_status"),
     
     
     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),

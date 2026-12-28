@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment variables
 env = environ.Env(
-    DEBUG=(bool, True)
+    DEBUG=(bool, False)
 )
 
 environ.Env.read_env(BASE_DIR / ".env")
@@ -17,7 +17,34 @@ SECRET_KEY = env(
     default="django-insecure-local-development-key-change-before-deployment"
 )
 
+
 DEBUG = env("DEBUG")
+
+
+ALLOWED_HOSTS= env.list(
+    "ALLOWED_HOSTS",
+    default=["localhost", "127.0.0.1", "192.168.18.2",]
+)
+
+
+# ---- QR code base URL ----
+# The fixed host baked into every printed QR code.
+# Must match an entry in ALLOWED_HOSTS (and CSRF_TRUSTED_ORIGINS if forms are posted).
+# Example: "http://hotel.local:8000" or "http://192.168.18.2:8000"
+
+
+
+QR_BASE_URL = env("QR_BASE_URL", default="").strip()
+
+if not QR_BASE_URL:
+    if DEBUG:
+        QR_BASE_URL = "http://localhost:8000"
+    else:
+        raise ValueError("QR_BASE_URL must be configured in production.")
+    
+    
+    
+
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -31,10 +58,7 @@ if not DEBUG:
            
 
 
-ALLOWED_HOSTS= env.list(
-    "ALLOWED_HOSTS",
-    default=["localhost", "127.0.0.1", "192.168.18.2",]
-)
+
 
 
 
@@ -58,6 +82,13 @@ INSTALLED_APPS = [
     "concierge.apps.ConciergeConfig",
 ]
 
+
+
+
+
+
+
+
 # Middleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -69,6 +100,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "concierge.lodging.RoomChargeMiddleware",
+    # "concierge.lodging.RequestTimingMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -177,6 +209,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
 ADMIN_EMAIL = env("ADMIN_EMAIL", default="")
 ADMINS = [("Admin", ADMIN_EMAIL)] if ADMIN_EMAIL else []
 
+
+
+
 # ---- Logging configuration ----
 LOGGING = {
     "version": 1,
@@ -215,6 +250,11 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+         "core.middleware": {                      # ← add this
+        "handlers": ["file", "console"],
+        "level": "INFO",
+        "propagate": False,
+    },
     },
 }
 

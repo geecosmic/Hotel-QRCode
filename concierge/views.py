@@ -182,13 +182,18 @@ def reception_grid_view(request):
 
     # Counts for the filter pills
     total_rooms = len(room_data)
-    vacant_count = sum(1 for e in room_data if e["stay"] is None)
-    occupied_count = total_rooms - vacant_count
+    occupied_count = sum(1 for e in room_data if e["stay"] is not None)
+    vacant_count = sum(1 for e in room_data if e["stay"] is None and e["room"].status == "available")
+    
+    # vacant_count = sum(1 for e in room_data if e["stay"] is None)
+    # occupied_count = total_rooms - vacant_count
 
     # Filter from querystring
     filter_status = request.GET.get("status", "all").strip()
     if filter_status == "vacant":
-        room_data = [e for e in room_data if e["stay"] is None]
+        room_data = [e for e in room_data if e["stay"] is None and e["room"].status == "available"]
+        
+        # room_data = [e for e in room_data if e["stay"] is None]
     elif filter_status == "occupied":
         room_data = [e for e in room_data if e["stay"] is not None]
 
@@ -214,6 +219,11 @@ def room_checkin_view(request, room_id):
     room = get_object_or_404(Room, id=room_id)
     if room.active_stay is not None:
         messages.error(request, f"Room {room.room_number} already has a guest checked in.")
+        return redirect("reception_grid")
+    
+    
+    if room.status != "available":
+        messages.error(request, f"Room {room.room_number} is not ready: {room.get_status_display()}.")
         return redirect("reception_grid")
 
     guest_name = request.POST.get("guest_name", "").strip()
@@ -324,6 +334,10 @@ def stay_checkout_view(request, stay_id):
     stay.status = "checked_out"
     stay.checked_out_at = timezone.now()
     stay.save(update_fields=["status", "checked_out_at"])
+    
+    if stay.room.status == "available":
+        stay.room.status = "cleaning"
+        stay.room.save(update_fields=["status"])
     return redirect("reception_grid")
 
 
@@ -726,6 +740,9 @@ def staff_settings_save(request):
 
 # ---------- QR CODES (stub — Part 14 will replace with real page) ----------
 
+# # ---------- QR CODE PRINT PAGE ----------
+
+
 # ---------- QR CODE PRINT PAGE ----------
 
 @login_required
@@ -733,11 +750,26 @@ def reception_qr_codes_view(request):
     rooms = Room.objects.select_related("hotel").order_by("room_number")
     hotel = rooms.first().hotel if rooms.exists() else None
 
+    # ── CHANGE 1 ─────────────────────────────────────────────
+    # Pin the QR host to a fixed alias from settings, so the
+    # printed QR never depends on how this page was accessed
+    # (localhost, raw IP, mDNS name, etc.). Falls back to the
+    # current request host if the setting is not configured.
+    base = getattr(settings, "QR_BASE_URL", "").rstrip("/")
+    if not base:
+        base = request.build_absolute_uri("/").rstrip("/")
+    # ─────────────────────────────────────────────────────────
+
     cards = []
-    
+
     for room in rooms:
         alias_path = reverse("qr_alias_redirect", kwargs={"alias": room.qr_alias})
-        full_url = request.build_absolute_uri(alias_path)
+
+        # ── CHANGE 2 ─────────────────────────────────────────
+        # Was: full_url = request.build_absolute_uri(alias_path)
+        # Now: always use the pinned alias host.
+        full_url = f"{base}{alias_path}"
+        # ─────────────────────────────────────────────────────
 
         qr = segno.make(full_url, error="m")
         buf = io.BytesIO()
@@ -749,14 +781,44 @@ def reception_qr_codes_view(request):
             "url": full_url,
             "qr_svg_b64": svg_b64,
         })
-    
-        
 
     return render(request, "staff/qr_codes.html", {
         "cards": cards,
         "hotel": hotel,
         "active_tab": "qr",
     })
+    
+    
+
+# @login_required
+# def reception_qr_codes_view(request):
+#     rooms = Room.objects.select_related("hotel").order_by("room_number")
+#     hotel = rooms.first().hotel if rooms.exists() else None
+
+#     cards = []
+    
+#     for room in rooms:
+#         alias_path = reverse("qr_alias_redirect", kwargs={"alias": room.qr_alias})
+#         full_url = request.build_absolute_uri(alias_path)
+
+#         qr = segno.make(full_url, error="m")
+#         buf = io.BytesIO()
+#         qr.save(buf, kind="svg", scale=6, border=2, xmldecl=False, svgns=True)
+#         svg_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+#         cards.append({
+#             "room": room,
+#             "url": full_url,
+#             "qr_svg_b64": svg_b64,
+#         })
+    
+        
+
+#     return render(request, "staff/qr_codes.html", {
+#         "cards": cards,
+#         "hotel": hotel,
+#         "active_tab": "qr",
+#     })
 
 
 # ---------- STAFF ROOM MANAGEMENT ----------

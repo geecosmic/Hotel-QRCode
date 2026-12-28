@@ -29,6 +29,11 @@ class RegistrationForm(forms.ModelForm):
 @login_required
 def register_guest(request, room_id):
     room = get_object_or_404(Room, id=room_id)
+    
+    if room.status != "available":
+        messages.error(request, f"Room {room.room_number} is not ready: {room.get_status_display()}.")
+        return redirect("reception_grid")
+    
     form = RegistrationForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
@@ -78,3 +83,24 @@ class RoomChargeMiddleware:
                 reg.save(update_fields=["nights_billed"])
                 reg.stay.recalculate_total()
         return self.get_response(request)
+    
+
+
+# import time
+# import logging
+
+# logger = logging.getLogger(__name__)    
+    
+# class RequestTimingMiddleware:
+#     def __init__(self, get_response):
+#         self.get_response = get_response
+
+#     def __call__(self, request):
+#         start = time.perf_counter()
+#         response = self.get_response(request)
+#         duration_ms = (time.perf_counter() - start) * 1000
+#         logger.info(
+#             "TIMING %s %s status=%s duration=%.1fms",
+#             request.method, request.path, response.status_code, duration_ms,
+#         )
+#         return response

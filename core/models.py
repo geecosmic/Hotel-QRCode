@@ -45,6 +45,14 @@ class Room(models.Model):
     qr_token = models.CharField(max_length=32, unique=True, default=generate_room_token)
     qr_alias = models.CharField(max_length=40, unique=True, null=True, blank=True, default=generate_room_alias)
     is_active = models.BooleanField(default=True)
+    
+    STATUS_CHOICES = [
+        ("available", "Available"),
+        ("cleaning", "Cleaning"),
+        ("maintenance", "Under maintenance"),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="available")
+    status_note = models.CharField(max_length=120, blank=True)
 
     class Meta:
         unique_together = ("hotel", "room_number")
