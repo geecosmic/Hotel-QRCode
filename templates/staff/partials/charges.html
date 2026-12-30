@@ -1,0 +1,11 @@
+{% with tax=stay.tax_breakdown %}
+  {% if tax.lines %}
+    <div class="text-sm py-3 space-y-1">
+      <p class="flex justify-between"><span>Subtotal</span><span>{{ hotel.currency_symbol }}{{ tax.subtotal }}</span></p>
+      {% for line in tax.lines %}
+        <p class="flex justify-between"><span>{{ line.label }} ({{ line.rate }}%){% if stay.prices_include_tax %}, included{% endif %}</span><span>{{ hotel.currency_symbol }}{{ line.amount }}</span></p>
+      {% endfor %}
+      <p class="flex justify-between font-bold border-t pt-1"><span>Total</span><span>{{ hotel.currency_symbol }}{{ tax.total }}</span></p>
+    </div>
+  {% endif %}
+{% endwith %}

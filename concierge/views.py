@@ -27,6 +27,8 @@ from core.models import Category, Hotel, MenuItem, Payment, Room, StaySession
 
 from .models import OrderAudit, ServiceRequest, generate_order_number
 
+from core.taxes import tax_summary
+
 
 def _parse_money(raw):
     """Return a sane, non-negative 2dp Decimal, or None (rejects NaN, Infinity, huge)."""
@@ -727,15 +729,59 @@ def staff_settings_save(request):
     hotel.wifi_password = wifi_password
     hotel.currency_symbol = currency_symbol or "₦"
     hotel.primary_color = primary_color or "#0F172A"
-    
+
     chime = request.POST.get("chime")
     if chime in dict(Hotel.CHIME_CHOICES):
         hotel.chime = chime
-    
+
+    # ── Logo upload ─────────────────────────────────────
+    if "logo" in request.FILES:
+        hotel.logo = request.FILES["logo"]
+    # ────────────────────────────────────────────────────
+
     hotel.save()
 
     messages.success(request, "Hotel settings updated.")
     return redirect("staff_settings")
+
+
+
+# @login_required
+# @superuser_required
+# @require_POST
+# def staff_settings_save(request):
+#     hotel = Hotel.objects.first()
+#     if hotel is None:
+#         messages.error(request, "No hotel configured.")
+#         return redirect("staff_settings")
+
+#     name = request.POST.get("name", "").strip()
+#     wifi_ssid = request.POST.get("wifi_ssid", "").strip()
+#     wifi_password = request.POST.get("wifi_password", "").strip()
+#     currency_symbol = request.POST.get("currency_symbol", "").strip()
+#     primary_color = request.POST.get("primary_color", "").strip()
+
+#     if not name:
+#         messages.error(request, "Hotel name is required.")
+#         return redirect("staff_settings")
+
+#     if primary_color and not primary_color.startswith("#"):
+#         primary_color = "#" + primary_color
+
+#     hotel.name = name
+#     hotel.wifi_ssid = wifi_ssid
+#     hotel.wifi_password = wifi_password
+#     hotel.currency_symbol = currency_symbol or "₦"
+#     hotel.primary_color = primary_color or "#0F172A"
+    
+#     chime = request.POST.get("chime")
+#     if chime in dict(Hotel.CHIME_CHOICES):
+#         hotel.chime = chime
+    
+#     hotel.save()
+
+#     messages.success(request, "Hotel settings updated.")
+#     return redirect("staff_settings")
 
 
 # ---------- QR CODES (stub — Part 14 will replace with real page) ----------
@@ -1393,6 +1439,7 @@ def staff_reports(request):
         "audit": OrderAudit.objects.filter(created_at__date__gte=start)
             .select_related("order__room", "user"),
         "owing": owing,
+        "taxes": tax_summary(start),
         "active_tab": "reports",
     })
 

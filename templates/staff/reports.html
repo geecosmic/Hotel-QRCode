@@ -41,5 +41,12 @@
   {% endfor %}
 </div>
 
-
+<div class="bg-white border rounded-2xl p-5 mt-4">
+  <h3 class="font-bold mb-3">Tax and service charge (checked-out stays)</h3>
+  {% for label, amount in taxes %}
+    <p class="flex justify-between py-1 border-b text-sm"><span>{{ label }}</span><span>{{ hotel.currency_symbol }}{{ amount }}</span></p>
+  {% empty %}
+    <p class="text-sm text-slate-400">None in this period.</p>
+  {% endfor %}
+</div>
 {% endblock %}

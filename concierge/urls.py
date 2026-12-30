@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 # from . import views
-from . import views, voids, lodging, room_status
+from . import views, voids, lodging, room_status, tax_views
 from concierge import views as concierge_views
 
 urlpatterns = [
@@ -101,6 +101,8 @@ urlpatterns = [
     
     
     path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
+    
+    path("reception/settings/taxes/", tax_views.save_tax_settings, name="save_tax_settings"),
     
     
     

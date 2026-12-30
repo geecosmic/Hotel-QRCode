@@ -193,7 +193,8 @@
             <div class="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-100">
 
               <p class="text-xs text-blue-700 leading-relaxed">
-                🔵 Your order is being prepared. To cancel, please contact reception.
+                🔵 Reception has accepted your request and is handling it.
+                To cancel, please contact reception.
               </p>
 
             </div>
@@ -233,6 +234,9 @@
         <p class="text-sm py-2">Includes room: {{ stay.registration.nights }} night(s),
           {{ hotel.currency_symbol }}{{ stay.registration.room_charge }}</p>
       {% endif %}
+
+
+      {% include "staff/partials/charges.html" %}
 
       <!-- Total Charges -->
       <div class="flex items-center justify-between py-3">

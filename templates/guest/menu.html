@@ -272,6 +272,15 @@
             </template>
 
 
+            <template x-if="breakdown().lines.length">
+              <div class="mt-4 text-sm text-slate-600 space-y-1">
+                <div class="flex justify-between"><span>Subtotal</span><span>{{ hotel.currency_symbol }}<span x-text="money(breakdown().subtotal)"></span></span></div>
+                <template x-for="line in breakdown().lines" :key="line.label">
+                  <div class="flex justify-between"><span x-text="line.label + ' (' + line.rate + '%){% if stay.prices_include_tax %}, included{% endif %}'"></span><span>{{ hotel.currency_symbol }}<span x-text="money(line.amount)"></span></span></div>
+                </template>
+              </div>
+            </template>
+
             <!-- Cart Total -->
             <div class="flex items-center justify-between mt-4 py-3">
 
@@ -405,8 +414,35 @@
         return this.cart.reduce((s, i) => s + i.qty, 0);
       },
 
+      breakdown() {
+        const base = this.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const sc = Number("{{ stay.service_charge_rate|stringformat:'s' }}");
+        const vat = Number("{{ stay.vat_rate|stringformat:'s' }}");
+        const ct = Number("{{ stay.consumption_tax_rate|stringformat:'s' }}");
+        const included = {{ stay.prices_include_tax|yesno:"true,false" }};
+        const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+        const net = included ? base / (1 + sc / 100 + (vat / 100) * (1 + sc / 100) + ct / 100) : base;
+
+        const lines = [
+          { label: "Service charge", rate: sc, amount: round(net * sc / 100) },
+          { label: "VAT", rate: vat, amount: round(net * (1 + sc / 100) * vat / 100) },
+          { label: "Consumption tax", rate: ct, amount: round(net * ct / 100) },
+        ].filter((line) => line.rate > 0);
+
+        const charges = lines.reduce((s, line) => s + line.amount, 0);
+        return {
+          lines: lines,
+          subtotal: included ? base - charges : base,
+          total: included ? base : base + charges,
+        };
+      },
+
+      money(n) {
+        return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      },
+
       total() {
-        return this.cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString();
+        return this.money(this.breakdown().total);
       }
     }
   }

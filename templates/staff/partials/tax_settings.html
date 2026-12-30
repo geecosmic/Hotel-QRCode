@@ -1,0 +1,25 @@
+<form method="post" action="{% url 'save_tax_settings' %}"
+      class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+  {% csrf_token %}
+  <div>
+    <h2 class="font-semibold text-slate-900">Taxes and service charge</h2>
+    <p class="text-sm text-slate-500">Leave a rate at 0 if it does not apply. Changes affect new check-ins only.</p>
+  </div>
+  <div class="grid sm:grid-cols-3 gap-4">
+    <label class="text-sm font-semibold">VAT %
+      <input type="number" name="vat_rate" min="0" max="50" step="0.01" value="{{ hotel.vat_rate|stringformat:'s' }}"
+             class="w-full border border-slate-300 rounded-xl p-3 mt-1"></label>
+    <label class="text-sm font-semibold">Consumption tax %
+      <input type="number" name="consumption_tax_rate" min="0" max="50" step="0.01" value="{{ hotel.consumption_tax_rate|stringformat:'s' }}"
+             class="w-full border border-slate-300 rounded-xl p-3 mt-1"></label>
+    <label class="text-sm font-semibold">Service charge %
+      <input type="number" name="service_charge_rate" min="0" max="50" step="0.01" value="{{ hotel.service_charge_rate|stringformat:'s' }}"
+             class="w-full border border-slate-300 rounded-xl p-3 mt-1"></label>
+  </div>
+  <label class="block text-sm font-semibold">Menu and room prices
+    <select name="prices" class="w-full border border-slate-300 rounded-xl p-3 mt-1">
+      <option value="added">Charges are added on top</option>
+      <option value="included" {% if hotel.prices_include_tax %}selected{% endif %}>Charges are already included</option>
+    </select></label>
+  <button type="submit" class="bg-slate-900 text-white rounded-xl px-6 py-3 text-sm font-bold">Save tax settings</button>
+</form>

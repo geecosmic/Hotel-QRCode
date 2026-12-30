@@ -3,12 +3,14 @@ from django.db import models
 from django.utils.crypto import get_random_string
 from django.core.validators import MinValueValidator
 from django.utils import timezone
+from .taxes import StayTaxes, TaxRates
 
 def generate_room_token():
     return f"rm-{get_random_string(10).lower()}"
 
 
-class Hotel(models.Model):
+# class Hotel(models.Model):
+class Hotel(TaxRates):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=150)
     slug = models.SlugField(unique=True)
@@ -20,7 +22,7 @@ class Hotel(models.Model):
         ]
     chime = models.CharField(max_length=50, choices=CHIME_CHOICES, default="chime.mp3")
     
-    
+    logo = models.ImageField(upload_to="hotel_logos/", blank=True, null=True)
     wifi_ssid = models.CharField(max_length=100, blank=True)
     wifi_password = models.CharField(max_length=100, blank=True)
     currency_symbol = models.CharField(max_length=5, default="₦")
@@ -66,7 +68,8 @@ class Room(models.Model):
         return self.stay_sessions.filter(status="active").first()
 
 
-class StaySession(models.Model):
+# class StaySession(models.Model):
+class StaySession(StayTaxes):
     STATUS_CHOICES = [("active", "Active"), ("checked_out", "Checked Out")]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -87,6 +90,9 @@ class StaySession(models.Model):
         registration = getattr(self, "registration", None)
         if registration:
             total += registration.room_charge
+            
+        # self.total_billed = total
+        total = self.add_taxes(total)
         self.total_billed = total
         self.save(update_fields=["total_billed"])
         
