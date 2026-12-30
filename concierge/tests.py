@@ -10,25 +10,26 @@ from core.models import Category, Hotel, MenuItem, Room, StaySession
 from .models import ServiceRequest
 
 
-@override_settings(STORAGES={
+@override_settings(BASE_DOMAIN="localhost:8000", ALLOWED_HOSTS=[".localhost", "localhost"], STORAGES={
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 })
 class FlowTests(TestCase):
     def setUp(self):
         cache.clear()
+        self.client.defaults["HTTP_HOST"] = "test.localhost:8000"
         self.hotel = Hotel.objects.create(name="Test", slug="test")
         self.room = Room.objects.create(hotel=self.hotel, room_number="101")
         self.stay = StaySession.objects.create(hotel=self.hotel, room=self.room, guest_name="Ada Obi")
         self.item = MenuItem.objects.create(hotel=self.hotel, name="Rice", category="Food", price=1000)
         self.admin = User.objects.create_superuser("boss", "", "pass-word-123")
-        self.args = ["test", self.room.qr_token]
+        self.args = [self.room.qr_token]
 
     def verify(self, name="obi"):
-        return self.client.post(reverse("guest_verify", args=self.args), {"last_name": name})
+        return self.client.post("/test" + reverse("guest_verify", args=self.args), {"last_name": name})
 
     def order(self, items):
-        return self.client.post(reverse("guest_menu", args=self.args), {"items_json": json.dumps(items)})
+        return self.client.post("/test" + reverse("guest_menu", args=self.args), {"items_json": json.dumps(items)})
 
     def test_order_updates_bill(self):
         self.verify()
@@ -52,7 +53,7 @@ class FlowTests(TestCase):
         order = ServiceRequest.objects.create(
             hotel=self.hotel, room=self.room, stay_session=self.stay, total_amount=500)
         self.client.force_login(self.admin)
-        checkout = reverse("stay_checkout", args=[self.stay.id])
+        checkout = "/test" + reverse("stay_checkout", args=[self.stay.id])
         self.client.post(checkout)
         self.stay.refresh_from_db()
         self.assertEqual(self.stay.status, "active")
@@ -63,15 +64,15 @@ class FlowTests(TestCase):
 
         order.save()
         self.client.post(checkout)
-        self.client.post(reverse("stay_record_payment", args=[self.stay.id]), {"amount": "NaN"})
-        self.client.post(reverse("stay_record_payment", args=[self.stay.id]), {"amount": "500"})
+        self.client.post("/test" + reverse("stay_record_payment", args=[self.stay.id]), {"amount": "NaN"})
+        self.client.post("/test" + reverse("stay_record_payment", args=[self.stay.id]), {"amount": "500"})
         self.assertEqual(self.stay.balance_due, 0)
 
     def test_tied_categories_can_move(self):
         a = Category.objects.create(hotel=self.hotel, name="A")
         b = Category.objects.create(hotel=self.hotel, name="B")
         self.client.force_login(self.admin)
-        self.client.post(reverse("staff_categories_move_up", args=[b.id]))
+        self.client.post("/test" + reverse("staff_categories_move_up", args=[b.id]))
         a.refresh_from_db()
         self.assertEqual(a.sort_order, 1)
 
@@ -82,14 +83,14 @@ class FlowTests(TestCase):
             items=[{"name": "Rice", "qty": 1, "price": "1000"}])
         for name in ["reception_grid", "reception_qr_codes", "staff_reports", "password_change",
                      "staff_orders_board", "staff_history", "staff_menu_list"]:
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
-        self.assertEqual(self.client.get(reverse("stay_folio", args=[self.stay.id])).status_code, 200)
+            self.assertEqual(self.client.get("/test" + reverse(name)).status_code, 200, name)
+        self.assertEqual(self.client.get("/test" + reverse("stay_folio", args=[self.stay.id])).status_code, 200)
 
     def test_category_list_can_be_swapped_in_place(self):
         Category.objects.create(hotel=self.hotel, name="A")
         b = Category.objects.create(hotel=self.hotel, name="B")
         self.client.force_login(self.admin)
-        response = self.client.post(reverse("staff_categories_move_up", args=[b.id]), follow=True)
+        response = self.client.post("/test" + reverse("staff_categories_move_up", args=[b.id]), follow=True)
         self.assertContains(response, 'id="category-list"')
         self.assertContains(response, 'hx-post=')
 
@@ -97,7 +98,7 @@ class FlowTests(TestCase):
     def test_order_advances_and_records_staff(self):
         order = ServiceRequest.objects.create(
             hotel=self.hotel, room=self.room, stay_session=self.stay, total_amount=500)
-        url = reverse("advance_request", args=[order.id])
+        url = "/test" + reverse("advance_request", args=[order.id])
         self.client.force_login(self.admin)
         for expected in ["in_progress", "ready", "delivered"]:
             self.assertEqual(self.client.post(url).status_code, 200)
@@ -105,6 +106,6 @@ class FlowTests(TestCase):
             self.assertEqual((order.status, order.handled_by), (expected, self.admin))
 
     def test_orders_board_needs_login(self):
-        self.assertEqual(self.client.get(reverse("staff_orders_board")).status_code, 302)
+        self.assertEqual(self.client.get("/test" + reverse("staff_orders_board")).status_code, 302)
 
 

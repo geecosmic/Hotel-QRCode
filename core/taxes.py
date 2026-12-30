@@ -78,12 +78,13 @@ class StayTaxes(TaxRates):
         return self.tax_breakdown["total"]
 
 
-def tax_summary(start):
+def tax_summary(hotel, start):
     """Charges on stays checked out since the given date."""
     from .models import StaySession
 
     totals = {}
-    stays = StaySession.objects.filter(status="checked_out", checked_out_at__date__gte=start)
+    stays = StaySession.objects.filter(hotel=hotel, status="checked_out",
+                                     checked_out_at__date__gte=start)
     for stay in stays:
         for line in stay.tax_breakdown["lines"]:
             totals[line["label"]] = totals.get(line["label"], 0) + line["amount"]

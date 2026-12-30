@@ -9,7 +9,7 @@
 
     <div class="flex items-center justify-between">
 
-      <a href="{% url 'guest_hub' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_hub' room.qr_token %}"
          class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition">
 
         <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-lg">
@@ -85,7 +85,7 @@
 
       <!-- HTMX Live Region -->
       <div id="bill-live"
-           hx-get="{% url 'guest_bill_partial' hotel.slug room.qr_token %}"
+           hx-get="{% url 'guest_bill_partial' room.qr_token %}"
            hx-trigger="every 8s"
            hx-swap="innerHTML"
            class="p-4">

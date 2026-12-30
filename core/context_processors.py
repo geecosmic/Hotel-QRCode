@@ -1,6 +1,8 @@
-from core.models import Hotel
+from core.tenancy import is_manager
+
 
 def hotel_context(request):
-    if not request.user.is_authenticated:
+    hotel = getattr(request, "hotel", None)
+    if hotel is None or not request.user.is_authenticated:
         return {}
-    return {"hotel": Hotel.objects.first()}
+    return {"hotel": hotel, "is_manager": is_manager(request.user, hotel)}

@@ -34,17 +34,14 @@ ALLOWED_HOSTS= env.list(
 
 
 
-QR_BASE_URL = env("QR_BASE_URL", default="").strip()
-
-if not QR_BASE_URL:
-    if DEBUG:
-        QR_BASE_URL = "http://localhost:8000"
-    else:
-        raise ValueError("QR_BASE_URL must be configured in production.")
-    
-    
-    
-
+# Hotels live at BASE_DOMAIN/<slug>/
+BASE_DOMAIN = env("BASE_DOMAIN", default="").strip().lower()
+if not BASE_DOMAIN:
+    if not DEBUG:
+        raise ValueError("BASE_DOMAIN must be set in production, e.g. yourdomain.com")
+    BASE_DOMAIN = "localhost:8000"
+_base_host = BASE_DOMAIN.split(":")[0]
+ALLOWED_HOSTS += [h for h in (_base_host, "." + _base_host) if h not in ALLOWED_HOSTS]
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -69,6 +66,9 @@ CSRF_TRUSTED_ORIGINS = env.list(
 )
 
 # Applications
+if not DEBUG:
+    CSRF_TRUSTED_ORIGINS += [f"https://{_base_host}", f"https://*.{_base_host}"]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -97,6 +97,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.middleware.PathHotelMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "concierge.lodging.RoomChargeMiddleware",

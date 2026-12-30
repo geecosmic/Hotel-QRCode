@@ -261,7 +261,7 @@
             {% endif %}
 
 
-            {% if request.user.is_superuser %}{% if req.status == "delivered" or req.status == "completed" %}
+            {% if is_manager %}{% if req.status == "delivered" or req.status == "completed" %}
               <details class="no-print mt-3">
                 <summary class="cursor-pointer text-sm font-bold text-red-700">Void this order</summary>
                 <form method="post" action="{% url 'staff_void_order' req.id %}" class="mt-2 flex flex-wrap gap-2"
@@ -366,7 +366,7 @@
         <p class="text-sm mb-4">
           Room charge: {{ stay.registration.nights }} night(s) × {{ hotel.currency_symbol }}{{ stay.registration.nightly_rate }}
           = <strong>{{ hotel.currency_symbol }}{{ stay.registration.room_charge }}</strong> (included in total)
-          {% if request.user.is_superuser %}
+          {% if is_manager %}
             <a class="underline ml-2 no-print" href="{% url 'registration_record' stay.id %}">View registration</a>
           {% endif %}
         </p>

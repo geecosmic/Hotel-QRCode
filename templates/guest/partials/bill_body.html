@@ -168,7 +168,7 @@
           {% if req.status == "pending" %}
 
             <form method="post"
-                  action="{% url 'guest_cancel_order' hotel.slug room.qr_token req.id %}"
+                  action="{% url 'guest_cancel_order' room.qr_token req.id %}"
                   class="mt-4"
                   onsubmit="return confirm('Are you sure you want to cancel this order?');">
 
@@ -335,7 +335,7 @@
         You haven't placed any orders yet. Your room service charges will appear here once you order.
       </p>
 
-      <a href="{% url 'guest_menu' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_menu' room.qr_token %}"
          class="btn-brand inline-flex items-center justify-center gap-2
                 mt-6 px-6 py-3.5 min-h-[48px]
                 rounded-xl font-semibold text-sm

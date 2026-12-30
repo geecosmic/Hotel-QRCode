@@ -8,12 +8,12 @@ urlpatterns = [
     
     path("login/", concierge_views.rate_limited_login, name="login"),
     # Guest QR portal
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/", views.guest_hub_view, name="guest_hub"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/menu/", views.guest_menu_view, name="guest_menu"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/food/", views.guest_menu_view, {"section": "food"}, name="guest_food"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/drinks/", views.guest_menu_view, {"section": "drinks"}, name="guest_drinks"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/requests/", views.guest_menu_view, {"section": "services"}, name="guest_requests"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/", views.guest_bill_view, name="guest_bill"),
+    path("r/<str:qr_token>/", views.guest_hub_view, name="guest_hub"),
+    path("r/<str:qr_token>/menu/", views.guest_menu_view, name="guest_menu"),
+    path("r/<str:qr_token>/food/", views.guest_menu_view, {"section": "food"}, name="guest_food"),
+    path("r/<str:qr_token>/drinks/", views.guest_menu_view, {"section": "drinks"}, name="guest_drinks"),
+    path("r/<str:qr_token>/requests/", views.guest_menu_view, {"section": "services"}, name="guest_requests"),
+    path("r/<str:qr_token>/bill/", views.guest_bill_view, name="guest_bill"),
 
     # Staff / reception
     path("", views.reception_grid_view, name="home_reception"),
@@ -56,7 +56,7 @@ urlpatterns = [
     
     #redirect qr code
     path("q/<str:alias>/", views.qr_alias_redirect, name="qr_alias_redirect"),
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/verify/", views.guest_verify_view, name="guest_verify"),
+    path("r/<str:qr_token>/verify/", views.guest_verify_view, name="guest_verify"),
     
     
     
@@ -80,7 +80,7 @@ urlpatterns = [
     path("reception/history/", views.staff_history_view, name="staff_history"),
     
         # Guest order cancellation (pending only)
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/orders/<uuid:req_id>/cancel/",
+    path("r/<str:qr_token>/orders/<uuid:req_id>/cancel/",
          views.guest_cancel_order, name="guest_cancel_order"),
 
     # Staff order cancellation
@@ -100,7 +100,7 @@ urlpatterns = [
     path("reception/room-status/", room_status.room_status_page, name="room_status"),
     
     
-    path("h/<slug:hotel_slug>/r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
+    path("r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
     
     path("reception/settings/taxes/", tax_views.save_tax_settings, name="save_tax_settings"),
     

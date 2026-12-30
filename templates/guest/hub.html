@@ -84,7 +84,7 @@
   <!-- Running Bill -->
   <section class="px-5 mt-4">
 
-    <a href="{% url 'guest_bill' hotel.slug room.qr_token %}"
+    <a href="{% url 'guest_bill' room.qr_token %}"
        class="block rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md"
        style="background: linear-gradient(135deg, var(--brand-color), var(--brand-color-purp));">
 
@@ -142,7 +142,7 @@
     <div class="grid grid-cols-2 gap-3">
 
       <!-- Food -->
-      <a href="{% url 'guest_food' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_food' room.qr_token %}"
          class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98]">
 
         <div class="w-14 h-14 rounded-2xl bg-orange-50 flex items-center justify-center">
@@ -165,7 +165,7 @@
 
 
       <!-- Drinks -->
-      <a href="{% url 'guest_drinks' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_drinks' room.qr_token %}"
          class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98]">
 
         <div class="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center">
@@ -188,7 +188,7 @@
 
 
       <!-- Guest Requests -->
-      <a href="{% url 'guest_requests' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_requests' room.qr_token %}"
          class="guest-card p-5 flex flex-col items-start transition hover:shadow-md active:scale-[0.98] col-span-2">
 
         <div class="flex items-center justify-between w-full">

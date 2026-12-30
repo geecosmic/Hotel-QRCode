@@ -1,7 +1,7 @@
 import uuid
 from django.db import models
 from django.utils.crypto import get_random_string
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.utils import timezone
 from .taxes import StayTaxes, TaxRates
 
@@ -9,11 +9,20 @@ def generate_room_token():
     return f"rm-{get_random_string(10).lower()}"
 
 
-# class Hotel(models.Model):
+def hotel_logo_path(hotel, filename):
+    return f"hotels/{hotel.slug}/logo/{filename}"
+
+
 class Hotel(TaxRates):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=150)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(
+        unique=True, help_text="Used in the hotel URL path, e.g. /eko/",
+        validators=[RegexValidator(r"^(?!www$)[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+                                   "Use lowercase letters, numbers and hyphens.")])
+    whatsapp_number = models.CharField(max_length=20, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
     
     CHIME_CHOICES = [
             ("chime.mp3", "Classic"),
@@ -22,11 +31,11 @@ class Hotel(TaxRates):
         ]
     chime = models.CharField(max_length=50, choices=CHIME_CHOICES, default="chime.mp3")
     
-    logo = models.ImageField(upload_to="hotel_logos/", blank=True, null=True)
+    logo = models.ImageField(upload_to=hotel_logo_path, blank=True, null=True)
     wifi_ssid = models.CharField(max_length=100, blank=True)
     wifi_password = models.CharField(max_length=100, blank=True)
     currency_symbol = models.CharField(max_length=5, default="₦")
-    primary_color = models.CharField(max_length=7, default="#0F172A")
+    primary_color = models.CharField(max_length=7, default="#000000")
 
     def __str__(self):
         return self.name
@@ -68,7 +77,6 @@ class Room(models.Model):
         return self.stay_sessions.filter(status="active").first()
 
 
-# class StaySession(models.Model):
 class StaySession(StayTaxes):
     STATUS_CHOICES = [("active", "Active"), ("checked_out", "Checked Out")]
 
@@ -114,6 +122,8 @@ class Payment(models.Model):
         ("transfer", "Bank Transfer"),
     ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="payments",
+                              editable=False)
     stay_session = models.ForeignKey(
         StaySession, on_delete=models.CASCADE, related_name="payments"
     )
@@ -127,6 +137,10 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.hotel_id = self.stay_session.hotel_id
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.stay_session.guest_name} - {self.amount} ({self.get_method_display()})"
@@ -176,6 +190,8 @@ class Category(models.Model):
     
 class GuestRegistration(models.Model):
     """Full lodging details. Stays from quick check-in have none."""
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="registrations",
+                              editable=False)
     stay = models.OneToOneField(StaySession, on_delete=models.CASCADE, related_name="registration")
 
     title = models.CharField(max_length=10, blank=True)
@@ -214,6 +230,10 @@ class GuestRegistration(models.Model):
     created_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        self.hotel_id = self.stay.hotel_id
+        super().save(*args, **kwargs)
+
     @property
     def nights(self):
         end = self.stay.checked_out_at or timezone.now()
@@ -222,4 +242,14 @@ class GuestRegistration(models.Model):
 
     @property
     def room_charge(self):
-        return self.nightly_rate * self.nights    
+        return self.nightly_rate * self.nights
+
+
+class StaffProfile(models.Model):
+    """Links a staff account to one hotel. Superusers have none."""
+    user = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="staff_profile")
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="staff")
+    is_manager = models.BooleanField(default=False, help_text="Settings, reports, staff and voids")
+
+    def __str__(self):
+        return f"{self.user.username} ({self.hotel.name})"

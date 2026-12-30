@@ -77,6 +77,8 @@ def generate_order_number(hotel):
     
 class OrderAudit(models.Model):
     """A record of every cancellation, removed item and void."""
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="order_audits",
+                              editable=False)
     order = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="audits")
     action = models.CharField(max_length=20)
     detail = models.CharField(max_length=200, blank=True)
@@ -86,4 +88,8 @@ class OrderAudit(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]    
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.hotel_id = self.order.hotel_id
+        super().save(*args, **kwargs)

@@ -9,7 +9,7 @@ from core.models import Room
 @login_required
 def room_status_page(request):
     if request.method == "POST":
-        room = get_object_or_404(Room, id=request.POST.get("room_id"))
+        room = get_object_or_404(Room, hotel=request.hotel, id=request.POST.get("room_id"))
         status = request.POST.get("status")
         if status in dict(Room.STATUS_CHOICES):
             room.status = status
@@ -19,8 +19,8 @@ def room_status_page(request):
             messages.success(request, f"Room {room.room_number}: {room.get_status_display()}.")
         return redirect("room_status")
 
-    rooms = Room.objects.select_related("hotel").order_by("room_number")
+    rooms = Room.objects.filter(hotel=request.hotel).order_by("room_number")
     return render(request, "staff/room_status.html", {
         "rooms": rooms, "choices": Room.STATUS_CHOICES,
-        "hotel": rooms[0].hotel if rooms else None, "active_tab": "rooms",
+        "hotel": request.hotel, "active_tab": "rooms",
     })

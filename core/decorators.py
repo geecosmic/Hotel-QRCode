@@ -3,6 +3,7 @@ from django.shortcuts import redirect, render
 from django.http import Http404
 from django.urls import reverse
 from core.models import Room
+from core.tenancy import is_manager
 from django.contrib import messages
 
 
@@ -13,10 +14,10 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 def valid_room_session(view_func):
     @wraps(view_func)
-    def wrapper(request, hotel_slug, qr_token, *args, **kwargs):
+    def wrapper(request, qr_token, *args, **kwargs):
         room = (
             Room.objects.select_related("hotel")
-            .filter(hotel__slug=hotel_slug, qr_token=qr_token, is_active=True)
+            .filter(hotel=request.hotel, qr_token=qr_token, is_active=True)
             .first()
         )
         if room is None:
@@ -31,12 +32,11 @@ def valid_room_session(view_func):
         cookie_uid = request.COOKIES.get(COOKIE_NAME, "")
         if cookie_uid != str(stay.id):
             verify_url = reverse("guest_verify", kwargs={
-                "hotel_slug": hotel_slug,
                 "qr_token": qr_token,
             })
             return redirect(verify_url)
 
-        return view_func(request, hotel_slug, qr_token, *args, room=room, stay=stay, **kwargs)
+        return view_func(request, qr_token, *args, room=room, stay=stay, **kwargs)
 
     return wrapper
 
@@ -50,8 +50,8 @@ def superuser_required(view_func):
     """
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        if not request.user.is_superuser:
-            messages.error(request, "Only the Admin can access that page.")
+        if not is_manager(request.user, request.hotel):
+            messages.error(request, "Only a manager can access that page.")
             return redirect("reception_grid")
         return view_func(request, *args, **kwargs)
     return wrapper

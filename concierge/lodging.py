@@ -28,7 +28,7 @@ class RegistrationForm(forms.ModelForm):
 
 @login_required
 def register_guest(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
+    room = get_object_or_404(Room, id=room_id, hotel=request.hotel)
     
     if room.status != "available":
         messages.error(request, f"Room {room.room_number} is not ready: {room.get_status_display()}.")
@@ -63,7 +63,7 @@ def register_guest(request, room_id):
 @login_required
 @superuser_required
 def registration_record(request, stay_id):
-    record = get_object_or_404(GuestRegistration, stay_id=stay_id)
+    record = get_object_or_404(GuestRegistration, stay_id=stay_id, stay__hotel=request.hotel)
     rows = [(field.label, getattr(record, name) or "-")
             for name, field in RegistrationForm().fields.items()]
     return render(request, "staff/register.html", {
@@ -77,7 +77,10 @@ class RoomChargeMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        for reg in GuestRegistration.objects.filter(stay__status="active").select_related("stay"):
+        hotel = getattr(request, "hotel", None)
+        regs = (GuestRegistration.objects.filter(hotel=hotel, stay__status="active")
+                .select_related("stay") if hotel else [])
+        for reg in regs:
             if reg.nights != reg.nights_billed:
                 reg.nights_billed = reg.nights
                 reg.save(update_fields=["nights_billed"])

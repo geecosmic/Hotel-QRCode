@@ -12,9 +12,7 @@ from core.models import Hotel
 @superuser_required
 @require_POST
 def save_tax_settings(request):
-    hotel = Hotel.objects.first()
-    if hotel is None:
-        return redirect("staff_settings")
+    hotel = request.hotel
     fields = ["vat_rate", "consumption_tax_rate", "service_charge_rate"]
     try:
         for name in fields:

@@ -8,7 +8,7 @@
 
     <div class="flex items-center justify-between">
 
-      <a href="{% url 'guest_hub' hotel.slug room.qr_token %}"
+      <a href="{% url 'guest_hub' room.qr_token %}"
          class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 transition">
         <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-lg">
           ←
@@ -57,7 +57,7 @@
     <div class="grid grid-cols-3 gap-2">
 
       <a data-menu-tab="food"
-         hx-get="{% url 'guest_food' hotel.slug room.qr_token %}?partial=1"
+         hx-get="{% url 'guest_food' room.qr_token %}?partial=1"
          hx-target="#menu-section"
          hx-swap="innerHTML"
          class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
@@ -74,7 +74,7 @@
 
 
       <a data-menu-tab="drinks"
-         hx-get="{% url 'guest_drinks' hotel.slug room.qr_token %}?partial=1"
+         hx-get="{% url 'guest_drinks' room.qr_token %}?partial=1"
          hx-target="#menu-section"
          hx-swap="innerHTML"
          class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
@@ -91,7 +91,7 @@
 
 
       <a data-menu-tab="services"
-         hx-get="{% url 'guest_requests' hotel.slug room.qr_token %}?partial=1"
+         hx-get="{% url 'guest_requests' room.qr_token %}?partial=1"
          hx-target="#menu-section"
          hx-swap="innerHTML"
          class="cursor-pointer flex flex-col items-center justify-center gap-2 py-3 rounded-2xl text-xs font-semibold transition
@@ -288,7 +288,7 @@
 
             <!-- Special Instructions -->
             <form method="post"
-                  action="{% url 'guest_menu' hotel.slug room.qr_token %}"
+                  action="{% url 'guest_menu' room.qr_token %}"
                   class="mt-2">
 
               {% csrf_token %}

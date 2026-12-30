@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db import models
+from django.db import models, transaction
 # from core.decorators import valid_room_session, COOKIE_NAME, COOKIE_MAX_AGE, superuser_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,7 +23,8 @@ from django.views.decorators.http import require_POST
 
 from core.decorators import (COOKIE_MAX_AGE, COOKIE_NAME, superuser_required,
                              valid_room_session)
-from core.models import Category, Hotel, MenuItem, Payment, Room, StaySession
+from core.models import Category, Hotel, MenuItem, Payment, Room, StaffProfile, StaySession
+from core.tenancy import can_access, hotel_url
 
 from .models import OrderAudit, ServiceRequest, generate_order_number
 
@@ -44,7 +45,7 @@ def _parse_money(raw):
 # ---------- GUEST PORTAL ----------
 
 @valid_room_session
-def guest_hub_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
+def guest_hub_view(request, qr_token, room, stay, *args, **kwargs):
     return render(request, "guest/hub.html", {
         "room": room,
         "hotel": room.hotel,
@@ -53,7 +54,7 @@ def guest_hub_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
 
 
 @valid_room_session
-def guest_bill_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
+def guest_bill_view(request, qr_token, room, stay, *args, **kwargs):
     requests_qs = stay.requests.order_by("-created_at")
     return render(request, "guest/bill.html", {
         "room": room,
@@ -65,7 +66,7 @@ def guest_bill_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
 
 
 @valid_room_session
-def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
+def guest_menu_view(request, qr_token, room, stay, *args, **kwargs):
     section = kwargs.get("section", "food")
 
     # ---- POST: Place Order ----
@@ -116,11 +117,12 @@ def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
                 total_amount=total,
                 special_instructions=request.POST.get("special_instructions", "").strip(),
             )
-            messages.success(request, "Order placed! It's on its way.")
-            return redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
+            messages.success(request, "Request sent! We'll take care of it." if section == "services"
+                             else "Order placed! It's on its way.")
+            return redirect("guest_hub", qr_token=qr_token)
 
         messages.error(request, "Your cart was empty or invalid. Please try again.")
-        return redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
+        return redirect("guest_hub", qr_token=qr_token)
 
     # ---- GET: show the menu for the requested section, ordered by Category.sort_order ----
     cats = list(
@@ -176,7 +178,7 @@ def guest_menu_view(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
 
 @login_required
 def reception_grid_view(request):
-    rooms = Room.objects.select_related("hotel").order_by("hotel__name", "room_number")
+    rooms = Room.objects.filter(hotel=request.hotel).select_related("hotel").order_by("room_number")
 
     room_data = []
     for r in rooms:
@@ -218,7 +220,7 @@ def reception_grid_view(request):
 @login_required
 @require_POST
 def room_checkin_view(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
+    room = get_object_or_404(Room, hotel=request.hotel, id=room_id)
     if room.active_stay is not None:
         messages.error(request, f"Room {room.room_number} already has a guest checked in.")
         return redirect("reception_grid")
@@ -247,7 +249,7 @@ def room_checkin_view(request, room_id):
 @login_required
 def stay_folio_view(request, stay_id):
     stay = get_object_or_404(
-        StaySession.objects.select_related("room", "hotel"), id=stay_id
+        StaySession.objects.select_related("room", "hotel"), hotel=request.hotel, id=stay_id
     )
     requests_qs = stay.requests.exclude(status="cancelled").order_by("-created_at")
     payments = stay.payments.select_related("recorded_by").order_by("-created_at")
@@ -264,7 +266,7 @@ def stay_folio_view(request, stay_id):
 @login_required
 @require_POST
 def stay_record_payment(request, stay_id):
-    stay = get_object_or_404(StaySession, id=stay_id)
+    stay = get_object_or_404(StaySession, hotel=request.hotel, id=stay_id)
 
     if stay.status != "active" and stay.balance_due <= 0:
         messages.error(request, "This stay is closed and fully paid.")
@@ -299,7 +301,7 @@ def stay_record_payment(request, stay_id):
     
     
 # def stay_folio_view(request, stay_id):
-#     stay = get_object_or_404(StaySession.objects.select_related("room", "hotel"), id=stay_id)
+#     stay = get_object_or_404(StaySession.objects.select_related("room", "hotel"), hotel=request.hotel, id=stay_id)
 #     requests_qs = stay.requests.exclude(status="cancelled").order_by("created_at")
 #     return render(request, "staff/folio.html", {
 #         "stay": stay,
@@ -314,7 +316,7 @@ def stay_record_payment(request, stay_id):
 @login_required
 @require_POST
 def stay_checkout_view(request, stay_id):
-    stay = get_object_or_404(StaySession, id=stay_id)
+    stay = get_object_or_404(StaySession, hotel=request.hotel, id=stay_id)
     if stay.status != "active":
         messages.error(request, "That stay is already checked out.")
         return redirect("reception_grid")
@@ -346,7 +348,7 @@ def stay_checkout_view(request, stay_id):
 @login_required
 def staff_history_view(request):
     stays = (
-        StaySession.objects.select_related("room", "hotel")
+        StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
         .order_by("-checked_in_at")
     )
 
@@ -372,7 +374,7 @@ def staff_history_view(request):
 # @login_required
 # @require_POST
 # def stay_checkout_view(request, stay_id):
-#     stay = get_object_or_404(StaySession, id=stay_id)
+#     stay = get_object_or_404(StaySession, hotel=request.hotel, id=stay_id)
 #     if stay.status != "active":
 #         messages.error(request, "That stay is already checked out.")
 #         return redirect("reception_grid")
@@ -386,22 +388,23 @@ def staff_history_view(request):
 
 # ---------- STAFF ORDER BOARD (Kitchen / Bar) ----------
 
-def _order_columns():
+def _order_columns(hotel):
     today = timezone.localdate()
     pending = (
-        ServiceRequest.objects.filter(status="pending")
+        ServiceRequest.objects.filter(hotel=hotel, status="pending")
         .select_related("room", "stay_session").order_by("-created_at")
     )
     in_progress = (
-        ServiceRequest.objects.filter(status="in_progress")
+        ServiceRequest.objects.filter(hotel=hotel, status="in_progress")
         .select_related("room", "stay_session").order_by("-created_at")
     )
     ready = (
-        ServiceRequest.objects.filter(status="ready")
+        ServiceRequest.objects.filter(hotel=hotel, status="ready")
         .select_related("room", "stay_session").order_by("-created_at")
     )
     completed = (
         ServiceRequest.objects.filter(
+            hotel=hotel,
             status__in=["delivered", "completed"],
             created_at__date=today,
         )
@@ -409,6 +412,7 @@ def _order_columns():
     )
     cancelled_today = (
         ServiceRequest.objects.filter(
+            hotel=hotel,
             status="cancelled",
             cancelled_at__date=today,
         )
@@ -420,9 +424,9 @@ def _order_columns():
 
 @login_required
 def staff_orders_board_view(request):
-    pending, in_progress, ready, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns(request.hotel)
     latest_id = (
-        ServiceRequest.objects.order_by("-created_at")
+        ServiceRequest.objects.filter(hotel=request.hotel).order_by("-created_at")
         .values_list("id", flat=True).first()
     )
     return render(request, "staff/orders_board.html", {
@@ -433,15 +437,15 @@ def staff_orders_board_view(request):
         "cancelled_today": cancelled_today,
         "latest_request_id": str(latest_id) if latest_id else "",
         "active_tab": "orders",
-        "hotel": Hotel.objects.first(),
+        "hotel": request.hotel,
     })
 
 
 @login_required
 def staff_orders_poll_partial(request):
-    pending, in_progress, ready, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns(request.hotel)
     latest_id = (
-        ServiceRequest.objects.order_by("-created_at")
+        ServiceRequest.objects.filter(hotel=request.hotel).order_by("-created_at")
         .values_list("id", flat=True).first()
     )
     return render(request, "staff/partials/orders_columns.html", {
@@ -458,7 +462,7 @@ def staff_orders_poll_partial(request):
 @login_required
 @require_POST
 def advance_request_status(request, req_id):
-    req = get_object_or_404(ServiceRequest, id=req_id)
+    req = get_object_or_404(ServiceRequest, hotel=request.hotel, id=req_id)
     next_status = {"pending": "in_progress", "in_progress": "ready", "ready": "delivered"}
     # delivered / completed / cancelled go no further
     if req.status in next_status:
@@ -466,9 +470,9 @@ def advance_request_status(request, req_id):
         req.handled_by = request.user  # record who handled it
         req.save(update_fields=["status", "handled_by", "updated_at"])
 
-    pending, in_progress, ready, completed, cancelled_today = _order_columns()
+    pending, in_progress, ready, completed, cancelled_today = _order_columns(request.hotel)
     latest_id = (
-        ServiceRequest.objects.order_by("-created_at")
+        ServiceRequest.objects.filter(hotel=request.hotel).order_by("-created_at")
         .values_list("id", flat=True).first()
     )
     return render(request, "staff/partials/orders_columns.html", {
@@ -487,11 +491,9 @@ def advance_request_status(request, req_id):
 @login_required
 @superuser_required
 def staff_users_list(request):
-    users = User.objects.all().order_by("-is_superuser", "username")
-    return render(request, "staff/staff_list.html", {
-        "users": users,
-        "active_tab": "staff",
-    })
+    users = (User.objects.filter(staff_profile__hotel=request.hotel)
+             .select_related("staff_profile").order_by("-staff_profile__is_manager", "username"))
+    return render(request, "staff/staff_list.html", {"users": users, "active_tab": "staff"})
 
 
 @login_required
@@ -500,30 +502,19 @@ def staff_users_list(request):
 def staff_users_add(request):
     username = request.POST.get("username", "").strip()
     password = request.POST.get("password", "")
-    password2 = request.POST.get("password2", "")
-    is_superuser = request.POST.get("is_superuser") == "on"
+    manager = request.POST.get("is_superuser") == "on"  # the form's "admin" box
 
     if not username or len(password) < 6:
         messages.error(request, "Username required; password at least 6 characters.")
-        return redirect("staff_users_list")
-
-    if password != password2:
+    elif password != request.POST.get("password2", ""):
         messages.error(request, "Passwords don't match.")
-        return redirect("staff_users_list")
-
-    if User.objects.filter(username=username).exists():
-        messages.error(request, f"Username '{username}' already exists.")
-        return redirect("staff_users_list")
-
-    if is_superuser:
-        User.objects.create_superuser(username=username, email="", password=password)
+    elif User.objects.filter(username__iexact=username).exists():
+        messages.error(request, f"Username '{username}' is taken. Try adding the hotel name.")
     else:
-        user = User.objects.create_user(username=username, email="", password=password)
-        user.is_staff = True
-        user.save()
-
-    role = "admin" if is_superuser else "staff"
-    messages.success(request, f"Created {role} user: {username}.")
+        with transaction.atomic():
+            user = User.objects.create_user(username=username, password=password)
+            StaffProfile.objects.create(user=user, hotel=request.hotel, is_manager=manager)
+        messages.success(request, f"Created {'manager' if manager else 'staff'} user: {username}.")
     return redirect("staff_users_list")
 
 
@@ -534,25 +525,17 @@ def staff_users_delete(request, user_id):
     if request.user.id == user_id:
         messages.error(request, "You can't delete yourself.")
         return redirect("staff_users_list")
-
-    target = get_object_or_404(User, id=user_id)
-
-    if target.is_superuser and User.objects.filter(is_superuser=True).count() <= 1:
-        messages.error(request, "Can't delete the last superuser.")
-        return redirect("staff_users_list")
-
+    target = get_object_or_404(User, id=user_id, staff_profile__hotel=request.hotel,
+                               is_superuser=False)
     username = target.username
     target.delete()
     messages.success(request, f"Deleted user: {username}.")
     return redirect("staff_users_list")
 
 
-
-# ---------- STAFF MENU MANAGEMENT ----------
-
 @login_required
 def staff_menu_list(request):
-    items = MenuItem.objects.select_related("hotel").order_by("category", "name")
+    items = MenuItem.objects.filter(hotel=request.hotel).order_by("category", "name")
 
     # All distinct categories for the filter dropdown (data-driven)
     categories = (
@@ -572,7 +555,7 @@ def staff_menu_list(request):
     for item in items:
         grouped.setdefault(item.category, []).append(item)
 
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     all_categories = (
         Category.objects.filter(hotel=hotel).order_by("sort_order", "name")
         if hotel else Category.objects.none()
@@ -600,7 +583,7 @@ def staff_menu_add(request):
             section = "food"
         price = request.POST.get("price", "").strip()
         description = request.POST.get("description", "").strip()
-        hotel = Hotel.objects.first()
+        hotel = request.hotel
         if hotel is None:
             messages.error(request, "No hotel configured. Add one in admin first.")
             return _menu_redirect(back_category)
@@ -638,7 +621,7 @@ def _menu_redirect(back_category):
 @login_required
 @superuser_required
 def staff_menu_edit(request, item_id):
-    item = get_object_or_404(MenuItem, id=item_id)
+    item = get_object_or_404(MenuItem, hotel=request.hotel, id=item_id)
     back_category = request.POST.get("category_filter", "") or request.GET.get("category", "")
     back_category = back_category.strip()
 
@@ -672,7 +655,7 @@ def staff_menu_edit(request, item_id):
     return render(request, "staff/menu_edit.html", {
     "item": item,
     "selected_category": back_category,
-    "all_categories": Category.objects.filter(hotel=Hotel.objects.first()).order_by("sort_order", "name"),
+    "all_categories": Category.objects.filter(hotel=request.hotel).order_by("sort_order", "name"),
     "active_tab": "menu",
 })
 
@@ -680,7 +663,7 @@ def staff_menu_edit(request, item_id):
 @login_required
 @require_POST
 def staff_menu_toggle(request, item_id):
-    item = get_object_or_404(MenuItem, id=item_id)
+    item = get_object_or_404(MenuItem, hotel=request.hotel, id=item_id)
     item.is_available = not item.is_available
     item.save(update_fields=["is_available"])
     state = "shown" if item.is_available else "hidden"
@@ -695,7 +678,7 @@ def staff_menu_toggle(request, item_id):
 @login_required
 @superuser_required
 def staff_settings(request):
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     return render(request, "staff/settings.html", {
         "hotel": hotel,
         "active_tab": "settings",
@@ -706,7 +689,7 @@ def staff_settings(request):
 @superuser_required
 @require_POST
 def staff_settings_save(request):
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     if hotel is None:
         messages.error(request, "No hotel configured.")
         return redirect("staff_settings")
@@ -750,7 +733,7 @@ def staff_settings_save(request):
 # @superuser_required
 # @require_POST
 # def staff_settings_save(request):
-#     hotel = Hotel.objects.first()
+#     hotel = request.hotel
 #     if hotel is None:
 #         messages.error(request, "No hotel configured.")
 #         return redirect("staff_settings")
@@ -793,28 +776,23 @@ def staff_settings_save(request):
 
 @login_required
 def reception_qr_codes_view(request):
-    rooms = Room.objects.select_related("hotel").order_by("room_number")
-    hotel = rooms.first().hotel if rooms.exists() else None
+    rooms = Room.objects.filter(hotel=request.hotel).select_related("hotel").order_by("room_number")
+    hotel = request.hotel
 
     # ── CHANGE 1 ─────────────────────────────────────────────
     # Pin the QR host to a fixed alias from settings, so the
     # printed QR never depends on how this page was accessed
     # (localhost, raw IP, mDNS name, etc.). Falls back to the
     # current request host if the setting is not configured.
-    base = getattr(settings, "QR_BASE_URL", "").rstrip("/")
-    if not base:
-        base = request.build_absolute_uri("/").rstrip("/")
-    # ─────────────────────────────────────────────────────────
-
     cards = []
 
     for room in rooms:
-        alias_path = reverse("qr_alias_redirect", kwargs={"alias": room.qr_alias})
+        alias_path = f"/q/{room.qr_alias}/"
 
         # ── CHANGE 2 ─────────────────────────────────────────
-        # Was: full_url = request.build_absolute_uri(alias_path)
+        # Was: full_url = hotel_url(request.hotel, alias_path)
         # Now: always use the pinned alias host.
-        full_url = f"{base}{alias_path}"
+        full_url = hotel_url(request.hotel, alias_path)
         # ─────────────────────────────────────────────────────
 
         qr = segno.make(full_url, error="m")
@@ -838,14 +816,14 @@ def reception_qr_codes_view(request):
 
 # @login_required
 # def reception_qr_codes_view(request):
-#     rooms = Room.objects.select_related("hotel").order_by("room_number")
-#     hotel = rooms.first().hotel if rooms.exists() else None
+#     rooms = Room.objects.filter(hotel=request.hotel).select_related("hotel").order_by("room_number")
+#     hotel = request.hotel
 
 #     cards = []
     
 #     for room in rooms:
-#         alias_path = reverse("qr_alias_redirect", kwargs={"alias": room.qr_alias})
-#         full_url = request.build_absolute_uri(alias_path)
+#         alias_path = f"/q/{room.qr_alias}/"
+#         full_url = hotel_url(request.hotel, alias_path)
 
 #         qr = segno.make(full_url, error="m")
 #         buf = io.BytesIO()
@@ -871,8 +849,8 @@ def reception_qr_codes_view(request):
 
 @login_required
 def staff_rooms_list(request):
-    rooms = Room.objects.select_related("hotel").order_by("room_number")
-    hotel = Hotel.objects.first()
+    rooms = Room.objects.filter(hotel=request.hotel).select_related("hotel").order_by("room_number")
+    hotel = request.hotel
     return render(request, "staff/rooms_manage_list.html", {
         "rooms": rooms,
         "hotel": hotel,
@@ -884,7 +862,7 @@ def staff_rooms_list(request):
 @superuser_required
 @require_POST
 def staff_rooms_add(request):
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     if hotel is None:
         messages.error(request, "No hotel configured. Add one in admin first.")
         return redirect("staff_rooms_list")
@@ -909,7 +887,7 @@ def staff_rooms_add(request):
 @login_required
 @superuser_required
 def staff_rooms_edit(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
+    room = get_object_or_404(Room, hotel=request.hotel, id=room_id)
 
     if request.method == "POST":
         room_number = request.POST.get("room_number", "").strip()
@@ -939,7 +917,7 @@ def staff_rooms_edit(request, room_id):
 @superuser_required
 @require_POST
 def staff_rooms_toggle(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
+    room = get_object_or_404(Room, hotel=request.hotel, id=room_id)
     room.is_active = not room.is_active
     room.save(update_fields=["is_active"])
     state = "active" if room.is_active else "inactive"
@@ -951,7 +929,7 @@ def staff_rooms_toggle(request, room_id):
 @superuser_required
 @require_POST
 def staff_rooms_delete(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
+    room = get_object_or_404(Room, hotel=request.hotel, id=room_id)
 
     if room.stay_sessions.exists():
         messages.error(
@@ -977,10 +955,10 @@ def staff_rooms_delete(request, room_id):
 
 @login_required
 def reception_qr_single_view(request, room_id):
-    room = get_object_or_404(Room.objects.select_related("hotel"), id=room_id)
+    room = get_object_or_404(Room.objects.select_related("hotel"), hotel=request.hotel, id=room_id)
 
-    alias_path = reverse("qr_alias_redirect", kwargs={"alias": room.qr_alias})
-    full_url = request.build_absolute_uri(alias_path)
+    alias_path = f"/q/{room.qr_alias}/"
+    full_url = hotel_url(request.hotel, alias_path)
 
     qr = segno.make(full_url, error="m")
     buf = io.BytesIO()
@@ -1010,11 +988,13 @@ def qr_alias_redirect(request, alias):
     if room is None:
         raise Http404("QR not recognized")
 
-    verify_path = reverse("guest_verify", kwargs={
-        "hotel_slug": room.hotel.slug,
-        "qr_token": room.qr_token,
-    })
-    return redirect(verify_path)
+    if request.hotel is not None and room.hotel != request.hotel:
+        raise Http404("QR not recognized")
+    if not room.hotel.is_active:
+        raise Http404("QR not recognized")
+
+    verify_path = f"/r/{room.qr_token}/verify/"
+    return redirect(hotel_url(room.hotel, verify_path))
 
 
 
@@ -1025,10 +1005,10 @@ VERIFY_LOCK_SECONDS = 300
 VERIFY_MAX_ATTEMPTS = 5
 
 
-def guest_verify_view(request, hotel_slug, qr_token):
+def guest_verify_view(request, qr_token):
     room = (
         Room.objects.select_related("hotel")
-        .filter(hotel__slug=hotel_slug, qr_token=qr_token, is_active=True)
+        .filter(hotel=request.hotel, qr_token=qr_token, is_active=True)
         .first()
     )
     if room is None:
@@ -1042,7 +1022,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
 
     # Already verified for this stay -> go to hub
     if request.COOKIES.get(COOKIE_NAME) == str(stay.id):
-        return redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
+        return redirect("guest_hub", qr_token=qr_token)
 
     # Server-side counter: clearing cookies does not reset it.
     attempts_key = f"verify:{stay.id}:{request.META.get('REMOTE_ADDR', '')}"
@@ -1063,7 +1043,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
 
         if entered and entered == last_word:
             cache.delete(attempts_key)
-            response = redirect("guest_hub", hotel_slug=hotel_slug, qr_token=qr_token)
+            response = redirect("guest_hub", qr_token=qr_token)
             response.set_cookie(
                 COOKIE_NAME, str(stay.id),
                 max_age=COOKIE_MAX_AGE,
@@ -1089,7 +1069,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
 
 # @login_required
 # def staff_categories_list(request):
-#     hotel = Hotel.objects.first()
+#     hotel = request.hotel
 #     if hotel is None:
 #         messages.error(request, "No hotel configured.")
 #         return redirect("reception_grid")
@@ -1126,7 +1106,7 @@ def guest_verify_view(request, hotel_slug, qr_token):
 
 @login_required
 def staff_categories_list(request):
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     if hotel is None:
         messages.error(request, "No hotel configured.")
         return redirect("reception_grid")
@@ -1165,7 +1145,7 @@ def staff_categories_list(request):
 @superuser_required
 @require_POST
 def staff_categories_add(request):
-    hotel = Hotel.objects.first()
+    hotel = request.hotel
     name = request.POST.get("name", "").strip()
     section = request.POST.get("section", "food").strip()
 
@@ -1193,7 +1173,7 @@ def staff_categories_add(request):
 @login_required
 @superuser_required
 def staff_categories_edit(request, cat_id):
-    cat = get_object_or_404(Category, id=cat_id)
+    cat = get_object_or_404(Category, hotel=request.hotel, id=cat_id)
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
@@ -1236,7 +1216,7 @@ def staff_categories_edit(request, cat_id):
 @superuser_required
 @require_POST
 def staff_categories_delete(request, cat_id):
-    cat = get_object_or_404(Category, id=cat_id)
+    cat = get_object_or_404(Category, hotel=request.hotel, id=cat_id)
     count = MenuItem.objects.filter(hotel=cat.hotel, category=cat.name).count()
 
     if count > 0:
@@ -1253,8 +1233,8 @@ def staff_categories_delete(request, cat_id):
     return redirect("staff_categories_list")
 
 
-def _move_category(cat_id, step):
-    cat = get_object_or_404(Category, id=cat_id)
+def _move_category(request, cat_id, step):
+    cat = get_object_or_404(Category, hotel=request.hotel, id=cat_id)
     siblings = list(
         Category.objects.filter(hotel=cat.hotel, section=cat.section)
         .order_by("sort_order", "name")
@@ -1273,24 +1253,24 @@ def _move_category(cat_id, step):
 @superuser_required
 @require_POST
 def staff_categories_move_up(request, cat_id):
-    return _move_category(cat_id, -1)
+    return _move_category(request, cat_id, -1)
 
 
 @login_required
 @superuser_required
 @require_POST
 def staff_categories_move_down(request, cat_id):
-    return _move_category(cat_id, 1)
+    return _move_category(request, cat_id, 1)
 
 
 # ---------- ORDER CANCELLATION (guest, pending only) ----------
 
 @valid_room_session
-def guest_cancel_order(request, hotel_slug, qr_token, req_id, room, stay, *args, **kwargs):
+def guest_cancel_order(request, qr_token, req_id, room, stay, *args, **kwargs):
     if request.method != "POST":
-        return redirect("guest_bill", hotel_slug=hotel_slug, qr_token=qr_token)
+        return redirect("guest_bill", qr_token=qr_token)
 
-    req = get_object_or_404(ServiceRequest, id=req_id, stay_session=stay)
+    req = get_object_or_404(ServiceRequest, hotel=request.hotel, id=req_id, stay_session=stay)
 
     if req.status == "pending":
         req.status = "cancelled"
@@ -1306,7 +1286,7 @@ def guest_cancel_order(request, hotel_slug, qr_token, req_id, room, stay, *args,
     else:
         messages.error(request, "This order can no longer be cancelled.")
 
-    return redirect("guest_bill", hotel_slug=hotel_slug, qr_token=qr_token) 
+    return redirect("guest_bill", qr_token=qr_token) 
 
 
 # ---------- ORDER CANCELLATION (staff) ----------
@@ -1314,7 +1294,7 @@ def guest_cancel_order(request, hotel_slug, qr_token, req_id, room, stay, *args,
 @login_required
 @require_POST
 def staff_cancel_order(request, req_id):
-    req = get_object_or_404(ServiceRequest, id=req_id)
+    req = get_object_or_404(ServiceRequest, hotel=request.hotel, id=req_id)
 
     if req.status not in ("pending", "in_progress","ready"):
         messages.error(request, "Only pending, in-progress, or ready orders can be cancelled.")
@@ -1346,7 +1326,7 @@ def staff_cancel_order(request, req_id):
 @login_required
 @require_POST
 def staff_cancel_order_item(request, req_id, item_index):
-    req = get_object_or_404(ServiceRequest, id=req_id)
+    req = get_object_or_404(ServiceRequest, hotel=request.hotel, id=req_id)
 
     if req.status not in ("pending", "in_progress","ready"):
         messages.error(request, "Only pending, in-progress, or ready orders can be modified.")
@@ -1393,7 +1373,7 @@ def staff_cancel_order_item(request, req_id, item_index):
 # ---------- GUEST BILL PARTIAL (HTMX auto-refresh) ----------
 
 @valid_room_session
-def guest_bill_partial(request, hotel_slug, qr_token, room, stay, *args, **kwargs):
+def guest_bill_partial(request, qr_token, room, stay, *args, **kwargs):
     requests_qs = stay.requests.order_by("-created_at")
     return render(request, "guest/partials/bill_body.html", {
         "room": room,
@@ -1415,8 +1395,8 @@ def guest_bill_partial(request, hotel_slug, qr_token, room, stay, *args, **kwarg
 def staff_reports(request):
     days = {"1": 1, "7": 7, "30": 30}.get(request.GET.get("days"), 7)
     start = timezone.localdate() - timedelta(days=days - 1)
-    orders = ServiceRequest.objects.filter(created_at__date__gte=start).exclude(status="cancelled")
-    payments = Payment.objects.filter(created_at__date__gte=start)
+    orders = ServiceRequest.objects.filter(hotel=request.hotel, created_at__date__gte=start).exclude(status="cancelled")
+    payments = Payment.objects.filter(hotel=request.hotel, created_at__date__gte=start)
 
     top = {}
     for order in orders:
@@ -1426,20 +1406,20 @@ def staff_reports(request):
             row["total"] += Decimal(line["price"]) * int(line["qty"])
 
     by_method = dict(payments.order_by().values_list("method").annotate(models.Sum("amount")))
-    owing = [s for s in StaySession.objects.select_related("room") if s.balance_due > 0]
+    owing = [s for s in StaySession.objects.filter(hotel=request.hotel).select_related("room") if s.balance_due > 0]
 
     return render(request, "staff/reports.html", {
-        "hotel": Hotel.objects.first(),
+        "hotel": request.hotel,
         "days": days,
         "order_count": orders.count(),
         "sales": orders.aggregate(t=models.Sum("total_amount"))["t"] or 0,
         "collected": sum(by_method.values(), Decimal("0")),
         "by_method": [(label, by_method.get(key, 0)) for key, label in Payment.METHOD_CHOICES],
         "top_items": sorted(top.values(), key=lambda r: -r["qty"])[:10],
-        "audit": OrderAudit.objects.filter(created_at__date__gte=start)
+        "audit": OrderAudit.objects.filter(hotel=request.hotel, created_at__date__gte=start)
             .select_related("order__room", "user"),
         "owing": owing,
-        "taxes": tax_summary(start),
+        "taxes": tax_summary(request.hotel, start),
         "active_tab": "reports",
     })
 
@@ -1481,7 +1461,7 @@ def rate_limited_login(request):
         client_ip = request.META.get("REMOTE_ADDR", "unknown")
         client_ip = request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "unknown")
 
-        ip_key = f"login_attempts:ip:{client_ip}"
+        ip_key = f"login_attempts:ip:{request.hotel.slug}:{client_ip}"
         user_key = f"login_attempts:user:{username.lower()}"
 
         ip_attempts = cache.get(ip_key, 0)
@@ -1493,7 +1473,7 @@ def rate_limited_login(request):
             )
         else:
             user = authenticate(request, username=username, password=password)
-            if user is not None and user.is_active:
+            if user is not None and user.is_active and can_access(user, request.hotel):
                 cache.delete_many([ip_key, user_key])
                 auth_login(request, user)
 
@@ -1528,7 +1508,7 @@ def rate_limited_login(request):
 @login_required
 def staff_new_order(request, stay_id):
     """Reception enters an order for a guest who phoned or walked in."""
-    stay = get_object_or_404(StaySession, id=stay_id, status="active")
+    stay = get_object_or_404(StaySession, hotel=request.hotel, id=stay_id, status="active")
     items = MenuItem.objects.filter(hotel=stay.hotel, is_available=True).order_by(
         "section", "category", "name")
 
@@ -1593,7 +1573,7 @@ def staff_new_order(request, stay_id):
 #             )
 #         else:
 #             user = authenticate(request, username=username, password=password)
-#             if user is not None and user.is_active:
+#             if user is not None and user.is_active and can_access(user, request.hotel):
 #                 # Success → log in + clear attempts
 #                 cache.delete(cache_key)
 #                 auth_login(request, user)

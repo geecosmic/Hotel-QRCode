@@ -17,7 +17,7 @@ def staff_void_order(request, req_id):
     reason = request.POST.get("reason", "").strip()[:180]
 
     with transaction.atomic():
-        order = get_object_or_404(ServiceRequest.objects.select_for_update(), id=req_id)
+        order = get_object_or_404(ServiceRequest.objects.select_for_update(), id=req_id, hotel=request.hotel)
 
         if order.status not in ("delivered", "completed"):
             messages.error(request, "Only delivered orders can be voided.")
