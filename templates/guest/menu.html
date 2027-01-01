@@ -144,7 +144,7 @@
 
 
     <!-- Floating Cart -->
-    <div x-show="cart.length > 0"
+    <div x-cloak x-show="cart.length > 0"
          x-transition
          class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50 px-3 pb-3">
 
@@ -199,7 +199,7 @@
 
 
         <!-- Expanded Cart -->
-        <div x-show="open"
+        <div x-cloak x-show="open"
              x-transition
              class="bg-white">
 
@@ -479,10 +479,5 @@
   });
 </script>
 
-<style>
-  [x-cloak] {
-    display: none !important;
-  }
-</style>
 
 {% endblock %}

@@ -21,11 +21,11 @@ from django.utils.http import urlencode
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+import csv
 from core.decorators import (COOKIE_MAX_AGE, COOKIE_NAME, superuser_required,
                              valid_room_session)
 from core.models import Category, Hotel, MenuItem, Payment, Room, StaffProfile, StaySession
 from core.tenancy import can_access, hotel_url
-
 from .models import OrderAudit, ServiceRequest, generate_order_number
 
 from core.taxes import tax_summary
@@ -345,8 +345,8 @@ def stay_checkout_view(request, stay_id):
     return redirect("reception_grid")
 
 
-@login_required
-def staff_history_view(request):
+
+def _filtered_stays(request):
     stays = (
         StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
         .order_by("-checked_in_at")
@@ -354,6 +354,8 @@ def staff_history_view(request):
 
     q = request.GET.get("q", "").strip()
     status_filter = request.GET.get("status", "").strip()
+    date_from = request.GET.get("from", "").strip()
+    date_to = request.GET.get("to", "").strip()
 
     if q:
         stays = stays.filter(
@@ -362,28 +364,104 @@ def staff_history_view(request):
         )
     if status_filter in ("active", "checked_out"):
         stays = stays.filter(status=status_filter)
+    if date_from:
+        stays = stays.filter(checked_in_at__date__gte=date_from)
+    if date_to:
+        stays = stays.filter(checked_in_at__date__lte=date_to)
+
+    return stays, q, status_filter, date_from, date_to
+
+
+@login_required
+def staff_history_view(request):
+    stays, q, status_filter, date_from, date_to = _filtered_stays(request)
 
     return render(request, "staff/history.html", {
         "stays": stays,
         "q": q,
         "status_filter": status_filter,
+        "date_from": date_from,
+        "date_to": date_to,
         "active_tab": "history",
     })
-    
-    
 # @login_required
-# @require_POST
-# def stay_checkout_view(request, stay_id):
-#     stay = get_object_or_404(StaySession, hotel=request.hotel, id=stay_id)
-#     if stay.status != "active":
-#         messages.error(request, "That stay is already checked out.")
-#         return redirect("reception_grid")
+# def staff_history_view(request):
+#     stays = (
+#         StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
+#         .order_by("-checked_in_at")
+#     )
 
-#     stay.status = "checked_out"
-#     stay.checked_out_at = timezone.now()
-#     stay.save(update_fields=["status", "checked_out_at"])
-#     messages.success(request, f"Checked out {stay.guest_name} (Room {stay.room.room_number}).")
-#     return redirect("reception_grid")
+#     q = request.GET.get("q", "").strip()
+#     status_filter = request.GET.get("status", "").strip()
+
+#     if q:
+#         stays = stays.filter(
+#             models.Q(guest_name__icontains=q) |
+#             models.Q(room__room_number__icontains=q)
+#         )
+#     if status_filter in ("active", "checked_out"):
+#         stays = stays.filter(status=status_filter)
+
+#     return render(request, "staff/history.html", {
+#         "stays": stays,
+#         "q": q,
+#         "status_filter": status_filter,
+#         "active_tab": "history",
+#     })
+    
+
+
+@login_required
+@superuser_required
+def staff_history_export(request):
+    stays = (
+        StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
+        .order_by("-checked_in_at")
+    )
+
+    q = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+    date_from = request.GET.get("from", "").strip()
+    date_to = request.GET.get("to", "").strip()
+
+    if q:
+        stays = stays.filter(
+            models.Q(guest_name__icontains=q) |
+            models.Q(room__room_number__icontains=q)
+        )
+    if status_filter in ("active", "checked_out"):
+        stays = stays.filter(status=status_filter)
+    if date_from:
+        stays = stays.filter(checked_in_at__date__gte=date_from)
+    if date_to:
+        stays = stays.filter(checked_in_at__date__lte=date_to)
+
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = (
+        f'attachment; filename="stay-history-{timezone.localdate()}.csv"'
+    )
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Room", "Guest", "Check-in", "Check-out",
+        "Total Billed", "Total Paid", "Balance Due", "Status",
+    ])
+
+    for s in stays:
+        writer.writerow([
+            s.room.room_number,
+            s.guest_name,
+            s.checked_in_at.strftime("%Y-%m-%d %H:%M"),
+            s.checked_out_at.strftime("%Y-%m-%d %H:%M") if s.checked_out_at else "",
+            s.total_billed,
+            s.total_paid,
+            s.balance_due,
+            s.get_status_display(),
+        ])
+
+    return response
+    
+    
 
 
 # ---------- STAFF ORDER BOARD (Kitchen / Bar) ----------
@@ -1542,7 +1620,52 @@ def staff_new_order(request, stay_id):
     })
     
     
-    
+ 
+
+
+@login_required
+@superuser_required
+def staff_onboard_hotel(request):
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        slug = request.POST.get("slug", "").strip().lower()
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+
+        if not name or not slug or not username or not password:
+            messages.error(request, "All fields are required.")
+        elif len(password) < 6:
+            messages.error(request, "Password must be at least 6 characters.")
+        elif Hotel.objects.filter(slug=slug).exists():
+            messages.error(request, f"Hotel slug '{slug}' is already taken.")
+        elif User.objects.filter(username__iexact=username).exists():
+            messages.error(request, f"Username '{username}' is already taken.")
+        else:
+            with transaction.atomic():
+                hotel = Hotel.objects.create(
+                    name=name,
+                    slug=slug,
+                    is_active=True,
+                )
+                user = User.objects.create_user(
+                    username=username,
+                    password=password,
+                )
+                StaffProfile.objects.create(
+                    user=user,
+                    hotel=hotel,
+                    is_manager=True,
+                )
+            messages.success(
+                request,
+                f"Hotel '{hotel.name}' created! Manager '{username}' can now log in."
+            )
+            return redirect("staff_onboard_hotel")
+
+    return render(request, "staff/onboard_hotel.html", {
+        "active_tab": "onboard",
+        "hotels": Hotel.objects.all().order_by("-created_at"),
+    })   
     
 
 # @require_http_methods(["GET", "POST"])

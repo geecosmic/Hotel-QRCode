@@ -18,7 +18,7 @@ class Hotel(TaxRates):
     name = models.CharField(max_length=150)
     slug = models.SlugField(
         unique=True, help_text="Used in the hotel URL path, e.g. /eko/",
-        validators=[RegexValidator(r"^(?!www$)[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+        validators=[RegexValidator(r"^(?!(www|admin|static|media|q|login|logout)$)[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
                                    "Use lowercase letters, numbers and hyphens.")])
     whatsapp_number = models.CharField(max_length=20, blank=True)
     is_active = models.BooleanField(default=True)

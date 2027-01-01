@@ -568,7 +568,8 @@
 
         const form = document.getElementById("checkin-form");
 
-        form.action = `/reception/rooms/${roomId}/checkin/`;
+
+        form.action = `{% url 'reception_grid' %}rooms/${roomId}/checkin/`;
 
         document.getElementById("modal-room-number").textContent = roomNumber;
 

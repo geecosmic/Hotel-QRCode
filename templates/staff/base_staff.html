@@ -16,12 +16,23 @@
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+
+  {% comment %} <script src="https://unpkg.com/htmx.org@1.9.12"></script> {% endcomment %}
 
   <style>
     [x-cloak] { display: none !important; }
 
-    body {
+    {% comment %} body {
       font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    } {% endcomment %}
+
+        body {
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Playfair Display', serif;
     }
 
     .staff-nav-link {
@@ -30,7 +41,7 @@
       gap: 8px;
       padding: 10px 13px;
       border-radius: 12px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       color: #64748b;
       transition: all .2s ease;
@@ -115,10 +126,10 @@
           </div>
           <div>
             <h1 class="font-bold text-slate-900 text-lg leading-tight">
-              Staff Portal
+              {{ hotel.name|default:"Staff Portal" }}
             </h1>
             <p class="text-xs text-slate-400 mt-1">
-              Hotel Management Dashboard
+              Staff Portal
             </p>
           </div>
         </div>
@@ -210,6 +221,10 @@
         <a href="{% url 'password_change' %}" class="staff-nav-link">
           🔑 Password
         </a>
+
+        {% if request.user.is_superuser %}
+          <a href="{% url 'staff_onboard_hotel' %}"> 👋 Onboarding</a>
+        {% endif %}
 
       </nav>
     </div>

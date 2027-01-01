@@ -1,5 +1,5 @@
 from django.contrib.auth import views as auth_views
-from django.urls import path
+from django.urls import path, reverse_lazy
 # from . import views
 from . import views, voids, lodging, room_status, tax_views
 from concierge import views as concierge_views
@@ -72,7 +72,7 @@ urlpatterns = [
     path("reception/stays/<uuid:stay_id>/payment/", views.stay_record_payment, name="stay_record_payment"),
     path("reception/reports/", views.staff_reports, name="staff_reports"),
     path("reception/password/", auth_views.PasswordChangeView.as_view(
-        template_name="staff/password.html", success_url="/reception/password/done/"),
+        template_name="staff/password.html", success_url=reverse_lazy("password_change_done")),
         name="password_change"),
     path("reception/password/done/", auth_views.PasswordChangeDoneView.as_view(
         template_name="staff/password.html", extra_context={"done": True}),
@@ -103,7 +103,9 @@ urlpatterns = [
     path("r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
     
     path("reception/settings/taxes/", tax_views.save_tax_settings, name="save_tax_settings"),
+    path("reception/history/export/", views.staff_history_export, name="staff_history_export"),
     
+    path("reception/onboard/", views.staff_onboard_hotel, name="staff_onboard_hotel"),
     
     
 
