@@ -1,0 +1,43 @@
+{% extends "staff/base_staff.html" %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-4">
+  <h1 class="text-2xl font-bold">Guest complaints</h1>
+  <p class="text-sm">
+    <a href="?show=open" class="{% if show == 'open' %}font-bold underline{% endif %}">Open</a> |
+    <a href="?show=resolved" class="{% if show == 'resolved' %}font-bold underline{% endif %}">Resolved</a>
+  </p>
+  <div id="complaint-list" class="space-y-4"
+       hx-get="{% url 'staff_complaints' %}?show={{ show }}"
+       hx-trigger="every 15s [notTyping()]"
+       hx-select="#complaint-list" hx-swap="outerHTML"
+       hx-select-oob="#complaint-count">
+  {% for c in complaints %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-4">
+      <p class="font-bold">Room {{ c.room.room_number }}, {{ c.stay.guest_name }} <br>Issue: {{ c.get_category_display }}</p>
+      <p class="text-xs text-slate-400">{{ c.created_at|date:"d M Y, H:i" }}</p>
+      <p class="text-sm mt-2">{{ c.message|linebreaksbr }}</p>
+      {% if c.status == "open" %}
+        <form method="post" action="{% url 'staff_complaint_resolve' c.id %}" class="flex flex-wrap gap-2 mt-3">
+          {% csrf_token %}
+          <input name="action_taken" maxlength="300" placeholder="What was done (optional)"
+                 class="flex-1 border border-slate-300 rounded-xl p-2 text-sm">
+          <button type="submit" class="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-bold">Mark resolved</button>
+        </form>
+      {% else %}
+        <p class="text-sm text-emerald-700 mt-2">Resolved by {{ c.resolved_by.username }}, {{ c.resolved_at|date:"d M H:i" }}. {{ c.action_taken }}</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-sm text-slate-500">No {{ show }} complaints.</p>
+  {% endfor %}
+  </div>
+</div>
+<script>
+  // Don't refresh while the manager is writing a note, or it would be wiped.
+  function notTyping() {
+    return !Array.from(document.querySelectorAll('#complaint-list input[name="action_taken"]'))
+      .some(field => field.value || field === document.activeElement);
+  }
+</script>
+{% endblock %}

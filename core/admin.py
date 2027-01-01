@@ -1,7 +1,9 @@
 from django.contrib import admin
+from django.urls import path
 
 from .models import (Category, GuestRegistration, Hotel, MenuItem, Payment, Room,
                      StaffProfile, StaySession)
+from .onboarding import onboard_view
 from .tenant_admin import TenantAdmin
 
 
@@ -11,6 +13,10 @@ class HotelAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "is_active", "currency_symbol", "created_at")
     list_filter = ("is_active",)
     prepopulated_fields = {"slug": ("name",)}
+
+    def get_urls(self):
+        return [path("onboard/", self.admin_site.admin_view(
+            lambda request: onboard_view(request, self.admin_site)), name="onboard_hotel")] + super().get_urls()
 
     def has_module_permission(self, request):
         return request.user.is_superuser

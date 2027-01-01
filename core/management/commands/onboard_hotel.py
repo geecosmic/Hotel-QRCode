@@ -26,6 +26,7 @@ class Command(BaseCommand):
         if User.objects.filter(username__iexact=username).exists():
             raise CommandError(f"Username '{username}' already exists.")
 
+        Hotel(name=name, slug=slug).full_clean()
         hotel = Hotel.objects.create(
             name=name,
             slug=slug,

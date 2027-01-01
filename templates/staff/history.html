@@ -21,12 +21,16 @@
           Stay records: <span class="font-semibold text-slate-800">{{ stays|length }}</span>
         </div>
 
-        <a
-          href="{% url 'staff_history_export' %}?{{ request.GET.urlencode }}"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl btn-brand text-sm font-semibold shadow-sm"
-        >
-          ⬇ Download CSV
+        {% if is_manager %}
+        <a href="{% url 'staff_daily_sales' %}?{{ request.GET.urlencode }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm">
+          ⬇ Daily sales per room
         </a>
+        <a href="{% url 'staff_history_export' %}?{{ request.GET.urlencode }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+          ⬇ Guest stays
+        </a>
+        {% endif %}
       </div>
     {% endif %}
   </div>

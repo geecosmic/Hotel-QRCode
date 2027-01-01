@@ -217,6 +217,17 @@
 
       </a>
 
+
+      <!-- Complaints -->
+      <a href="{% url 'guest_complaint' room.qr_token %}"
+         class="guest-card p-5 flex items-center justify-between col-span-2 transition hover:shadow-md active:scale-[0.98]">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">📣 Complaints</h3>
+          <p class="text-xs text-slate-500 mt-1">Tell the manager about a problem</p>
+        </div>
+        <span class="text-brand text-xl">→</span>
+      </a>
+
     </div>
 
   </section>

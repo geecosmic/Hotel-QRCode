@@ -93,3 +93,31 @@ class OrderAudit(models.Model):
     def save(self, *args, **kwargs):
         self.hotel_id = self.order.hotel_id
         super().save(*args, **kwargs)
+
+
+class Complaint(models.Model):
+    CATEGORIES = [("room", "Room"), ("service", "Staff or service"), ("food", "Food or drinks"),
+                  ("bill", "Bill"), ("noise", "Noise"), ("other", "Something else")]
+
+    hotel = models.ForeignKey(Hotel, on_delete=models.CASCADE, related_name="complaints", editable=False)
+    stay = models.ForeignKey(StaySession, on_delete=models.CASCADE, related_name="complaints")
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="complaints")
+    category = models.CharField(max_length=20, choices=CATEGORIES)
+    message = models.TextField(max_length=1000)
+    status = models.CharField(max_length=10, default="open",
+                              choices=[("open", "Open"), ("resolved", "Resolved")])
+    action_taken = models.CharField(max_length=300, blank=True)
+    hidden_by_guest = models.BooleanField(default=False)
+    resolved_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.hotel_id = self.stay.hotel_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Room {self.room.room_number}: {self.get_category_display()}"

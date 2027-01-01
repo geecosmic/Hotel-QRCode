@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 # from . import views
+from . import complaints, exports
 from . import views, voids, lodging, room_status, tax_views
 from concierge import views as concierge_views
 
@@ -103,9 +104,13 @@ urlpatterns = [
     path("r/<str:qr_token>/bill/partial/", views.guest_bill_partial, name="guest_bill_partial"),
     
     path("reception/settings/taxes/", tax_views.save_tax_settings, name="save_tax_settings"),
-    path("reception/history/export/", views.staff_history_export, name="staff_history_export"),
+    path("reception/history/export/", exports.stay_history_csv, name="staff_history_export"),
     
-    path("reception/onboard/", views.staff_onboard_hotel, name="staff_onboard_hotel"),
+    path("reception/history/daily-sales/", exports.daily_sales_csv, name="staff_daily_sales"),
+    path("reception/complaints/", complaints.staff_complaints, name="staff_complaints"),
+    path("reception/complaints/<int:complaint_id>/resolve/", complaints.staff_complaint_resolve,
+         name="staff_complaint_resolve"),
+    path("r/<str:qr_token>/complaint/", complaints.guest_complaint, name="guest_complaint"),
     
     
 

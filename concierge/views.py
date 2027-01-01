@@ -21,11 +21,11 @@ from django.utils.http import urlencode
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-import csv
 from core.decorators import (COOKIE_MAX_AGE, COOKIE_NAME, superuser_required,
                              valid_room_session)
 from core.models import Category, Hotel, MenuItem, Payment, Room, StaffProfile, StaySession
 from core.tenancy import can_access, hotel_url
+from .exports import filtered_stays, parse_date
 from .models import OrderAudit, ServiceRequest, generate_order_number
 
 from core.taxes import tax_summary
@@ -347,29 +347,14 @@ def stay_checkout_view(request, stay_id):
 
 
 def _filtered_stays(request):
-    stays = (
-        StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
-        .order_by("-checked_in_at")
-    )
-
-    q = request.GET.get("q", "").strip()
-    status_filter = request.GET.get("status", "").strip()
-    date_from = request.GET.get("from", "").strip()
-    date_to = request.GET.get("to", "").strip()
-
-    if q:
-        stays = stays.filter(
-            models.Q(guest_name__icontains=q) |
-            models.Q(room__room_number__icontains=q)
-        )
-    if status_filter in ("active", "checked_out"):
-        stays = stays.filter(status=status_filter)
-    if date_from:
-        stays = stays.filter(checked_in_at__date__gte=date_from)
-    if date_to:
-        stays = stays.filter(checked_in_at__date__lte=date_to)
-
-    return stays, q, status_filter, date_from, date_to
+    stays, q, status_filter = filtered_stays(request)
+    start = parse_date(request.GET.get("from"))
+    end = parse_date(request.GET.get("to"))
+    if start:
+        stays = stays.filter(checked_in_at__date__gte=start)
+    if end:
+        stays = stays.filter(checked_in_at__date__lte=end)
+    return stays, q, status_filter, start.isoformat() if start else "", end.isoformat() if end else ""
 
 
 @login_required
@@ -408,59 +393,6 @@ def staff_history_view(request):
 #         "status_filter": status_filter,
 #         "active_tab": "history",
 #     })
-    
-
-
-@login_required
-@superuser_required
-def staff_history_export(request):
-    stays = (
-        StaySession.objects.filter(hotel=request.hotel).select_related("room", "hotel")
-        .order_by("-checked_in_at")
-    )
-
-    q = request.GET.get("q", "").strip()
-    status_filter = request.GET.get("status", "").strip()
-    date_from = request.GET.get("from", "").strip()
-    date_to = request.GET.get("to", "").strip()
-
-    if q:
-        stays = stays.filter(
-            models.Q(guest_name__icontains=q) |
-            models.Q(room__room_number__icontains=q)
-        )
-    if status_filter in ("active", "checked_out"):
-        stays = stays.filter(status=status_filter)
-    if date_from:
-        stays = stays.filter(checked_in_at__date__gte=date_from)
-    if date_to:
-        stays = stays.filter(checked_in_at__date__lte=date_to)
-
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = (
-        f'attachment; filename="stay-history-{timezone.localdate()}.csv"'
-    )
-
-    writer = csv.writer(response)
-    writer.writerow([
-        "Room", "Guest", "Check-in", "Check-out",
-        "Total Billed", "Total Paid", "Balance Due", "Status",
-    ])
-
-    for s in stays:
-        writer.writerow([
-            s.room.room_number,
-            s.guest_name,
-            s.checked_in_at.strftime("%Y-%m-%d %H:%M"),
-            s.checked_out_at.strftime("%Y-%m-%d %H:%M") if s.checked_out_at else "",
-            s.total_billed,
-            s.total_paid,
-            s.balance_due,
-            s.get_status_display(),
-        ])
-
-    return response
-    
     
 
 
@@ -1618,103 +1550,3 @@ def staff_new_order(request, stay_id):
     return render(request, "staff/new_order.html", {
         "stay": stay, "items": items, "hotel": stay.hotel, "active_tab": "orders",
     })
-    
-    
- 
-
-
-@login_required
-@superuser_required
-def staff_onboard_hotel(request):
-    if request.method == "POST":
-        name = request.POST.get("name", "").strip()
-        slug = request.POST.get("slug", "").strip().lower()
-        username = request.POST.get("username", "").strip()
-        password = request.POST.get("password", "")
-
-        if not name or not slug or not username or not password:
-            messages.error(request, "All fields are required.")
-        elif len(password) < 6:
-            messages.error(request, "Password must be at least 6 characters.")
-        elif Hotel.objects.filter(slug=slug).exists():
-            messages.error(request, f"Hotel slug '{slug}' is already taken.")
-        elif User.objects.filter(username__iexact=username).exists():
-            messages.error(request, f"Username '{username}' is already taken.")
-        else:
-            with transaction.atomic():
-                hotel = Hotel.objects.create(
-                    name=name,
-                    slug=slug,
-                    is_active=True,
-                )
-                user = User.objects.create_user(
-                    username=username,
-                    password=password,
-                )
-                StaffProfile.objects.create(
-                    user=user,
-                    hotel=hotel,
-                    is_manager=True,
-                )
-            messages.success(
-                request,
-                f"Hotel '{hotel.name}' created! Manager '{username}' can now log in."
-            )
-            return redirect("staff_onboard_hotel")
-
-    return render(request, "staff/onboard_hotel.html", {
-        "active_tab": "onboard",
-        "hotels": Hotel.objects.all().order_by("-created_at"),
-    })   
-    
-
-# @require_http_methods(["GET", "POST"])
-# def rate_limited_login(request):
-#     """
-#     Replacement for Django's default LoginView.
-#     Blocks after LOGIN_MAX_ATTEMPTS failed attempts for LOGIN_LOCK_MINUTES minutes
-#     per (IP + username) combination.
-#     """
-#     error_message = None
-
-#     if request.method == "POST":
-#         username = (request.POST.get("username") or "").strip()
-#         password = request.POST.get("password") or ""
-
-#         # Build a cache key from the client IP + username
-#         client_ip = (
-#             request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip()  # changed
-#             or request.META.get("REMOTE_ADDR", "unknown")
-#         )
-#         cache_key = f"login_attempts:{client_ip}:{username.lower()}"
-
-#         attempts = cache.get(cache_key, 0)
-
-#         if attempts >= LOGIN_MAX_ATTEMPTS:
-#             error_message = (
-#                 f"Too many failed attempts. Try again in {LOGIN_LOCK_MINUTES} minutes."
-#             )
-#         else:
-#             user = authenticate(request, username=username, password=password)
-#             if user is not None and user.is_active and can_access(user, request.hotel):
-#                 # Success → log in + clear attempts
-#                 cache.delete(cache_key)
-#                 auth_login(request, user)
-#                 # changed: only follow "next" if it stays on this site
-#                 next_url = request.POST.get("next") or request.GET.get("next")
-#                 if not url_has_allowed_host_and_scheme(
-#                         next_url, allowed_hosts={request.get_host()},
-#                         require_https=request.is_secure()):
-#                     next_url = "reception_grid"
-#                 return redirect(next_url)
-#             else:
-#                 # Failure → increment counter
-#                 cache.set(cache_key, attempts + 1, timeout=LOGIN_LOCK_MINUTES * 60)
-#                 error_message = "Wrong username or password."
-
-#     return render(request, "staff/login.html", {
-#         "error_message": error_message,
-#         "next": request.GET.get("next", ""),
-#     })
-
-

@@ -45,10 +45,14 @@ class StayTaxes(TaxRates):
 
     @property
     def tax_breakdown(self):
+        return self.charges_on(self.base_total())
+
+    def charges_on(self, amount):
+        """Tax and service charge on an amount, at this stay's rates."""
         def money(value):
             return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-        base = Decimal(self.base_total())
+        base = Decimal(amount)
         sc = Decimal(self.service_charge_rate) / 100
         vat = Decimal(self.vat_rate) / 100
         ct = Decimal(self.consumption_tax_rate) / 100
